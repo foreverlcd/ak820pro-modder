@@ -262,7 +262,7 @@ export function Tft() {
       {legacy && <p className="mb-5 text-sm text-fg-2">Image/GIF upload is supported. Factory animation selection and live Now Playing are unavailable on this revision.</p>}
 
       <div className="grid gap-6">
-        {!legacy && <Card
+        {!legacy && caps?.now_playing_tft !== false && <Card
           title={
             <span className="inline-flex items-center gap-2">
               <span>Now Playing</span>

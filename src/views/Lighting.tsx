@@ -365,7 +365,7 @@ export function Lighting() {
           * controls to find it, and the Alpha badge + amber warning
           * makes its status unambiguous when they get there.
           */}
-        {!legacy && <Card
+        {!legacy && caps?.audio_reactive !== false && <Card
           title={
             <span className="inline-flex items-center gap-2">
               <span>Audio-reactive</span>

@@ -37,8 +37,10 @@ impl DeviceCapabilities {
             macros: web,
             per_key_rgb: true,
             tft_builtin: web,
-            now_playing_tft: web,
-            audio_reactive: web,
+            // Both need macOS-only host APIs (Music/Spotify via JXA,
+            // ScreenCaptureKit). On other hosts the backend has only stubs.
+            now_playing_tft: web && cfg!(target_os = "macos"),
+            audio_reactive: web && cfg!(target_os = "macos"),
         }
     }
 }
@@ -59,9 +61,10 @@ mod tests {
                 && web.macros
                 && web.per_key_rgb
                 && web.tft_builtin
-                && web.now_playing_tft
-                && web.audio_reactive
         );
+        let macos = cfg!(target_os = "macos");
+        assert_eq!(web.now_playing_tft, macos);
+        assert_eq!(web.audio_reactive, macos);
         let legacy = DeviceCapabilities::for_protocol(DeviceProtocol::LegacyFeature);
         assert!(legacy.lighting && legacy.clock_sync && legacy.sleep_timer);
         assert!(legacy.per_key_rgb && !legacy.audio_reactive);
