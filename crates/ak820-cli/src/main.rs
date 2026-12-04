@@ -180,6 +180,11 @@ fn main() -> Result<()> {
             EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info")),
         )
         .with_target(false)
+        // Logs go to stderr (stdout stays clean for `--json` output) and
+        // carry no colour codes when not on a terminal, e.g. when systemd
+        // forwards them to the journal.
+        .with_writer(std::io::stderr)
+        .with_ansi(std::io::IsTerminal::is_terminal(&std::io::stderr()))
         .init();
 
     let cli = Cli::parse();

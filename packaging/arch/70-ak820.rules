@@ -1,0 +1,16 @@
+# udev rules for the Epomaker / Ajazz AK820 Pro (installed by ak820pro-modder).
+#
+# 1. Give the logged-in user access to the keyboard's hidraw nodes so the app
+#    and the `ak820` CLI work without root. IDs are those the protocol crate
+#    recognises (0c45:8009, 0c45:800a, 0c45:fefe over Bluetooth) plus the
+#    2.4 GHz receiver 0c45:fdfd. The ISP bootloader 0c45:7140 is deliberately
+#    left out: it must never receive control frames.
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="0c45", ATTRS{idProduct}=="8009|800a|fdfd", TAG+="uaccess"
+SUBSYSTEM=="hidraw", KERNELS=="0005:0C45:FEFE.*", TAG+="uaccess"
+
+# 2. When the keyboard is plugged in (or is already present when you log in),
+#    ask every user's systemd instance to run ak820-clock-sync.service, which
+#    sets the keyboard clock to local time. Opt out with:
+#      systemctl --user mask ak820-clock-sync.service
+#    Only the IDs that `ak820 clock` can talk to; the receiver alone is not one.
+ACTION=="add", SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="0c45", ATTR{idProduct}=="8009|800a", TAG+="systemd", ENV{SYSTEMD_USER_WANTS}+="ak820-clock-sync.service"

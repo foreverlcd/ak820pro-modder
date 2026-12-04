@@ -1,0 +1,89 @@
+# Maintainer: local build (not in the AUR)
+# Upstream: wsclx <https://github.com/wsclx/ak820pro-modder> (MIT)
+#
+# Builds the Arch branch of this repository from the local checkout.
+# Run `makepkg -si` from this directory; only committed changes are built.
+# To build from another clone or branch, override _repo / _branch, e.g.
+#   _repo=git+https://example.org/ak820pro-modder.git makepkg
+pkgname=ak820pro-modder
+pkgver=0.7.0_beta.r0.g0000000
+pkgrel=1
+pkgdesc='Control app and CLI for the Epomaker / Ajazz AK820 Pro keyboard (Arch build of AK820 Pro Modder)'
+arch=('x86_64')
+url='https://github.com/wsclx/ak820pro-modder'
+license=('MIT')
+depends=(
+  'cairo'
+  'gcc-libs'
+  'gdk-pixbuf2'
+  'glib2'
+  'glibc'
+  'gtk3'
+  'hicolor-icon-theme'
+  'libsoup3'
+  'pango'
+  'systemd-libs'
+  'webkit2gtk-4.1'
+)
+makedepends=('cargo' 'git' 'nodejs' 'pnpm')
+options=('!lto')
+install=ak820pro-modder.install
+: "${_repo:=git+file://$(realpath "${startdir:-.}/../..")}"
+: "${_branch:=arch}"
+source=("$pkgname::${_repo}#branch=${_branch}")
+sha256sums=('SKIP')
+
+pkgver() {
+  cd "$pkgname"
+  printf '0.7.0_beta.r%s.g%s' "$(git rev-list --count HEAD)" "$(git rev-parse --short=7 HEAD)"
+}
+
+prepare() {
+  cd "$pkgname"
+  # rust-toolchain.toml pins an exact toolchain for upstream CI; use the
+  # system cargo (or rustup's stable) instead.
+  export RUSTUP_TOOLCHAIN=stable
+  cargo fetch --locked --target "$(rustc -vV | sed -n 's/host: //p')"
+  pnpm install --frozen-lockfile
+}
+
+build() {
+  cd "$pkgname"
+  export RUSTUP_TOOLCHAIN=stable
+  export CARGO_TARGET_DIR=target
+  # `tauri build` runs `pnpm build` (tsc + vite) first, then cargo.
+  pnpm exec tauri build --no-bundle -- --frozen
+  cargo build --release --frozen -p ak820-cli
+}
+
+check() {
+  cd "$pkgname"
+  export RUSTUP_TOOLCHAIN=stable
+  export CARGO_TARGET_DIR=target
+  cargo test --release --frozen -p ak820-protocol -p ak820-cli
+}
+
+package() {
+  cd "$pkgname"
+  install -Dm755 target/release/ak820pro-app "$pkgdir/usr/bin/ak820pro-app"
+  install -Dm755 target/release/ak820 "$pkgdir/usr/bin/ak820"
+
+  install -Dm644 packaging/arch/ak820pro-modder.desktop \
+    "$pkgdir/usr/share/applications/ak820pro-modder.desktop"
+  install -Dm644 src-tauri/icons/32x32.png \
+    "$pkgdir/usr/share/icons/hicolor/32x32/apps/ak820pro-modder.png"
+  install -Dm644 src-tauri/icons/128x128.png \
+    "$pkgdir/usr/share/icons/hicolor/128x128/apps/ak820pro-modder.png"
+  install -Dm644 src-tauri/icons/128x128@2x.png \
+    "$pkgdir/usr/share/icons/hicolor/256x256/apps/ak820pro-modder.png"
+  install -Dm644 src-tauri/icons/icon.png \
+    "$pkgdir/usr/share/icons/hicolor/512x512/apps/ak820pro-modder.png"
+
+  install -Dm644 packaging/arch/70-ak820.rules \
+    "$pkgdir/usr/lib/udev/rules.d/70-ak820.rules"
+  install -Dm644 packaging/arch/ak820-clock-sync.service \
+    "$pkgdir/usr/lib/systemd/user/ak820-clock-sync.service"
+
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+  install -Dm644 README.md "$pkgdir/usr/share/doc/$pkgname/README.md"
+}

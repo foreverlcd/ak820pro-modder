@@ -19,6 +19,10 @@ use tracing_subscriber::EnvFilter;
 /// User-visible name of this build (window title, About dialog).
 pub const APP_DISPLAY_NAME: &str = "AK820 Pro Modder (Arch)";
 
+/// Wayland app_id / X11 WM_CLASS. Must match the desktop file's basename and
+/// its `StartupWMClass` (packaging/arch/ak820pro-modder.desktop).
+pub const APP_ID: &str = "ak820pro-modder";
+
 mod presets;
 mod tft_io;
 mod tft_memory;
@@ -726,12 +730,27 @@ pub fn run() {
             EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info")),
         )
         .with_target(false)
+        // Logs go to stderr (stdout stays clean for `--json` output) and
+        // carry no colour codes when not on a terminal, e.g. when systemd
+        // forwards them to the journal.
+        .with_writer(std::io::stderr)
+        .with_ansi(std::io::IsTerminal::is_terminal(&std::io::stderr()))
         .init();
 
     let builder = tauri::Builder::default()
         .manage(Arc::new(ConnState::default()))
         .manage(Arc::new(TftMemory::default()))
-        .plugin(tauri_plugin_dialog::init());
+        .plugin(tauri_plugin_dialog::init())
+        // Size and maximized state only: Wayland doesn't let clients place
+        // their own windows, so restoring a position would be meaningless.
+        .plugin(
+            tauri_plugin_window_state::Builder::default()
+                .with_state_flags(
+                    tauri_plugin_window_state::StateFlags::SIZE
+                        | tauri_plugin_window_state::StateFlags::MAXIMIZED,
+                )
+                .build(),
+        );
 
     builder
         .invoke_handler(tauri::generate_handler![

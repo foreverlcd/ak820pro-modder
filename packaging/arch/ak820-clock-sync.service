@@ -1,0 +1,18 @@
+[Unit]
+Description=Sync the AK820 Pro keyboard clock to local time
+Documentation=https://github.com/wsclx/ak820pro-modder
+# Started by the udev rule in 70-ak820.rules when the keyboard appears.
+# Give up after a few failed attempts (e.g. keyboard unplugged again).
+StartLimitIntervalSec=60
+StartLimitBurst=4
+
+[Service]
+Type=oneshot
+# The USB "add" event fires before the hidraw nodes exist and get their
+# uaccess ACL; wait a moment, and retry on failure for the same reason.
+ExecStartPre=/usr/bin/sleep 2
+ExecStart=/usr/bin/ak820 clock
+Restart=on-failure
+RestartSec=3
+Environment=RUST_LOG=info
+NoNewPrivileges=yes

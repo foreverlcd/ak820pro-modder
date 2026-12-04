@@ -22,7 +22,13 @@ pub(crate) struct TransactionLock {
 
 impl TransactionLock {
     pub(crate) fn acquire(pid: u16) -> Result<Self> {
-        let path = std::env::temp_dir().join(format!("ak820-0c45-{pid:04x}.lock"));
+        // Per-user runtime dir (tmpfs, mode 0700) when available, so a stale
+        // lock owned by another user in /tmp can never block this one.
+        let dir = std::env::var_os("XDG_RUNTIME_DIR")
+            .map(std::path::PathBuf::from)
+            .filter(|d| d.is_dir())
+            .unwrap_or_else(std::env::temp_dir);
+        let path = dir.join(format!("ak820-0c45-{pid:04x}.lock"));
         let file = OpenOptions::new()
             .create(true)
             .truncate(false)

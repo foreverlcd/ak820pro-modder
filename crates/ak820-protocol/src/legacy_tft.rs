@@ -171,7 +171,8 @@ pub fn worker_entry() {
         let open = |info: &DeviceInfo| -> Result<HidDevice> {
             let path =
                 std::ffi::CString::new(info.path.as_str()).map_err(|e| failure(e.to_string()))?;
-            Ok(api.open_path(&path)?)
+            api.open_path(&path)
+                .map_err(|e| crate::error::map_open_error(&info.path, e))
         };
         let control = open(controls[0])?;
         let data = open(target)?;

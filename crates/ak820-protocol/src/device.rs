@@ -409,7 +409,9 @@ impl Connection {
             })?;
 
         let api = hid_api(control.protocol)?;
-        let device = api.open_path(&std::ffi::CString::new(control.path.clone()).unwrap())?;
+        let device = api
+            .open_path(&std::ffi::CString::new(control.path.clone()).unwrap())
+            .map_err(|e| crate::error::map_open_error(&control.path, e))?;
         device.set_blocking_mode(true)?;
         info!(
             path = %control.path,
@@ -847,7 +849,9 @@ impl Connection {
                 interface: -1,
             })?;
         let api = hid_api(pick.protocol)?;
-        let device = api.open_path(&std::ffi::CString::new(pick.path.clone()).unwrap())?;
+        let device = api
+            .open_path(&std::ffi::CString::new(pick.path.clone()).unwrap())
+            .map_err(|e| crate::error::map_open_error(&pick.path, e))?;
         device.set_blocking_mode(true)?;
         if pick.protocol == DeviceProtocol::LegacyFeature {
             let mut desc = [0u8; 4096];

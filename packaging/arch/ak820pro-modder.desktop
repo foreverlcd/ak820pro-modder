@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Version=1.5
+Name=AK820 Pro Modder (Arch)
+GenericName=Keyboard Configuration
+Comment=Configure the Epomaker / Ajazz AK820 Pro keyboard: lighting, per-key RGB, clock, sleep timer and display
+Exec=ak820pro-app
+Icon=ak820pro-modder
+Terminal=false
+Categories=Settings;HardwareSettings;
+Keywords=keyboard;ajazz;epomaker;ak820;rgb;lighting;
+StartupNotify=true
+StartupWMClass=ak820pro-modder

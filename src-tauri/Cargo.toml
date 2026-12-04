@@ -31,3 +31,9 @@ anyhow = { workspace = true }
 thiserror = { workspace = true }
 # `sync` for the HID/TFT mutexes, `time` for the TFT-restore debounce.
 tokio = { version = "1", features = ["sync", "time"] }
+# Remembers the window size / maximized state between launches.
+tauri-plugin-window-state = "2"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+# Only for `glib::set_prgname` in main.rs (same version GTK already links).
+glib = "0.18"
