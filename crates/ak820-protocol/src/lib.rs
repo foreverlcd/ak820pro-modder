@@ -5,6 +5,7 @@
 //! speed + direction).
 
 pub mod capabilities;
+pub mod clock_stamp;
 pub mod commands;
 pub mod device;
 pub mod error;
@@ -12,6 +13,7 @@ pub mod legacy;
 pub mod legacy_rgb;
 pub mod legacy_tft;
 pub mod protocol;
+pub mod receiver;
 
 pub use device::{
     enumerate, probe_interfaces, select_control, Connection, DeviceInfo, InterfaceProbe,

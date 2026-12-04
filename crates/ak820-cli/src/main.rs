@@ -29,8 +29,10 @@ enum Cmd {
     List,
     /// Open the control interface; read a feature report on legacy firmware
     Probe,
-    /// Synchronize the keyboard RTC to the host's local time. `--dry-run`
-    /// prints the family-B (feature-report) packet without opening a device.
+    /// Synchronize the keyboard RTC to the host's local time, over the cable
+    /// or, when only the 2.4 GHz receiver (0c45:fdfd) is present, through
+    /// it. `--dry-run` prints the cable (feature-report) packet and the
+    /// receiver frame without opening a device.
     Clock {
         #[arg(long)]
         dry_run: bool,
@@ -207,12 +209,27 @@ fn main() -> Result<()> {
         Cmd::Clock { dry_run } => {
             let now = ak820_protocol::legacy::local_now()?;
             let packet = ak820_protocol::legacy::clock_packet(&now.into())?;
-            if !dry_run {
-                ak820_protocol::Connection::open_control()?.set_tft_datetime(&now.into())?;
-            }
+            let receiver_frame =
+                ak820_protocol::receiver::clock_payload(&now.into()).map(|payload| {
+                    ak820_protocol::receiver::frames(ak820_protocol::receiver::CMD_CLOCK, &payload)
+                        [0]
+                })?;
+            let route = if dry_run {
+                None
+            } else {
+                let route = ak820_protocol::receiver::sync_clock_auto(&now.into())?;
+                ak820_protocol::clock_stamp::record();
+                Some(route)
+            };
             println!(
                 "{}",
-                serde_json::json!({ "dry_run": dry_run, "local_time": now.to_string(), "payload_hex": hex::encode(packet) })
+                serde_json::json!({
+                    "dry_run": dry_run,
+                    "route": route,
+                    "local_time": now.to_string(),
+                    "payload_hex": hex::encode(packet),
+                    "receiver_frame_hex": hex::encode(receiver_frame),
+                })
             );
             Ok(())
         }
