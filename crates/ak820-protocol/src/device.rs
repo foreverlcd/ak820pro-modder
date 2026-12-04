@@ -456,7 +456,7 @@ impl Connection {
     /// Send one output report on this interface.
     fn write_output_report(&self, frame: &[u8; PACKET_LEN]) -> Result<()> {
         if self.info.protocol == DeviceProtocol::LegacyFeature {
-            return Err(Error::NotImplemented("This onboard operation is not decoded for feature-report firmware. Use the supported Lighting, System, TFT or Mac keyboard controls."));
+            return Err(Error::NotImplemented("This onboard operation is not decoded for feature-report firmware. Use the supported Lighting, System or TFT controls."));
         }
         let mut buf = [0u8; PACKET_LEN + 1];
         buf[0] = REPORT_ID;
