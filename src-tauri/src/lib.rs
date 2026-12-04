@@ -23,12 +23,52 @@ pub const APP_DISPLAY_NAME: &str = "AK820 Pro Modder (Arch)";
 /// its `StartupWMClass` (packaging/arch/ak820pro-modder.desktop).
 pub const APP_ID: &str = "ak820pro-modder";
 
+mod autostart;
+mod clock_sync;
 mod presets;
+mod settings;
 mod tft_io;
 mod tft_memory;
+mod tray;
+use clock_sync::{ClockState, ClockStatus, Link, Reason};
 use presets::Preset;
+use settings::AppSettings;
 use std::sync::Arc;
 use tft_memory::TftMemory;
+use tray::TrayState;
+
+/// Settings shared by the commands, the tray and the exit handler.
+pub struct SettingsState {
+    path: Option<std::path::PathBuf>,
+    inner: std::sync::Mutex<AppSettings>,
+}
+
+impl SettingsState {
+    fn load() -> Self {
+        let path = settings::default_path();
+        let inner = path.as_deref().map(settings::load_from).unwrap_or_default();
+        Self {
+            path,
+            inner: std::sync::Mutex::new(inner),
+        }
+    }
+
+    pub fn get(&self) -> AppSettings {
+        self.inner.lock().unwrap().clone()
+    }
+
+    /// Change and persist. A failed write is logged; the change still
+    /// holds for this session.
+    pub fn update(&self, f: impl FnOnce(&mut AppSettings)) {
+        let mut guard = self.inner.lock().unwrap();
+        f(&mut guard);
+        if let Some(path) = &self.path {
+            if let Err(e) = settings::save_to(path, &guard) {
+                tracing::warn!(?e, "could not save settings");
+            }
+        }
+    }
+}
 
 #[derive(Debug, thiserror::Error, Serialize)]
 #[serde(tag = "kind", content = "message")]
@@ -153,17 +193,10 @@ async fn set_legacy_sleep(state: State<'_, Arc<ConnState>>, minutes: u8) -> Resu
         .await
 }
 
+/// Set the keyboard clock (over the cable, or the 2.4 GHz receiver).
 #[tauri::command]
-async fn sync_legacy_clock(state: State<'_, Arc<ConnState>>) -> Result<(), AppError> {
-    let now = tokio::task::spawn_blocking(ak820_protocol::legacy::local_now)
-        .await
-        .map_err(|e| AppError::Protocol(format!("local time task: {e}")))??;
-    state
-        .with(|slot| {
-            ensure_open(slot)?.set_tft_datetime(&now.into())?;
-            Ok(())
-        })
-        .await
+async fn sync_legacy_clock(app: tauri::AppHandle) -> Result<(), AppError> {
+    clock_sync::sync_now(&app, Reason::Manual).await.map(|_| ())
 }
 
 #[tauri::command]
@@ -448,6 +481,7 @@ pub struct ApplyPresetReport {
 
 #[tauri::command]
 async fn apply_preset(
+    app: tauri::AppHandle,
     state: State<'_, Arc<ConnState>>,
     memory: State<'_, Arc<TftMemory>>,
     id: String,
@@ -480,6 +514,7 @@ async fn apply_preset(
                     Ok(())
                 })
                 .await?;
+            remember_lighting(&app, &cfg);
             report.lighting_applied = true;
         }
     }
@@ -554,25 +589,12 @@ async fn force_reconnect(state: State<'_, Arc<ConnState>>) -> Result<(), AppErro
         .await
 }
 
+/// SET_LED_EFFECT is observed (and confirmed against the AJAZZ web driver)
+/// to reset the TFT to its factory animation, so `apply_lighting_config`
+/// re-applies what the user last asked the TFT to show.
 #[tauri::command]
-async fn apply_lighting(
-    state: State<'_, Arc<ConnState>>,
-    memory: State<'_, Arc<TftMemory>>,
-    config: LightingConfig,
-) -> Result<(), AppError> {
-    // Stale-handle retry is now handled generically by `ConnState::with`.
-    state
-        .with(|slot| {
-            let conn = ensure_open(slot)?;
-            conn.set_lighting(&config)?;
-            Ok(())
-        })
-        .await?;
-    // SET_LED_EFFECT is observed (and confirmed against the AJAZZ web
-    // driver) to reset the TFT to its factory animation. Re-apply what
-    // the user last asked the TFT to show.
-    restore_tft_quietly(memory.inner());
-    Ok(())
+async fn apply_lighting(app: tauri::AppHandle, config: LightingConfig) -> Result<(), AppError> {
+    apply_lighting_config(&app, config).await
 }
 
 /// Schedule a re-apply of the last user-requested TFT content. Free no-op
@@ -644,17 +666,190 @@ async fn tft_factory_default(
 /// Set the keyboard's RTC (shown on the stock TFT clock page) to the
 /// host's local time.
 #[tauri::command]
-async fn tft_sync_clock(state: State<'_, Arc<ConnState>>) -> Result<TftDateTime, AppError> {
-    let now = TftDateTime::now_local()?;
-    let _tft = tft_io::lock().await;
-    state
+async fn tft_sync_clock(app: tauri::AppHandle) -> Result<TftDateTime, AppError> {
+    clock_sync::sync_now(&app, Reason::Manual).await?;
+    let now = tokio::task::spawn_blocking(ak820_protocol::legacy::local_now)
+        .await
+        .map_err(|e| AppError::Protocol(format!("local time task: {e}")))??;
+    Ok(now.into())
+}
+
+/* ------------------------------------------- app settings, tray, autostart -- */
+
+#[derive(Serialize)]
+struct AppSettingsView {
+    close_to_tray: bool,
+    autostart: bool,
+    tray_available: bool,
+}
+
+fn settings_view(app: &tauri::AppHandle) -> AppSettingsView {
+    AppSettingsView {
+        close_to_tray: app.state::<Arc<SettingsState>>().get().close_to_tray,
+        autostart: autostart::default_path().is_some_and(|p| autostart::is_enabled_at(&p)),
+        tray_available: app.state::<Arc<TrayState>>().is_active(),
+    }
+}
+
+#[tauri::command]
+fn get_app_settings(app: tauri::AppHandle) -> AppSettingsView {
+    settings_view(&app)
+}
+
+#[tauri::command]
+fn set_close_to_tray(app: tauri::AppHandle, enabled: bool) -> AppSettingsView {
+    app.state::<Arc<SettingsState>>()
+        .update(|s| s.close_to_tray = enabled);
+    settings_view(&app)
+}
+
+#[tauri::command]
+fn set_autostart(app: tauri::AppHandle, enabled: bool) -> Result<AppSettingsView, AppError> {
+    let path = autostart::default_path()
+        .ok_or_else(|| AppError::Protocol("No se encuentra la carpeta de configuración".into()))?;
+    autostart::set_enabled_at(&path, enabled, &autostart::exec_command())
+        .map_err(|e| AppError::Protocol(format!("No se pudo escribir {}: {e}", path.display())))?;
+    Ok(settings_view(&app))
+}
+
+#[derive(Serialize)]
+struct ClockStatusView {
+    link: Link,
+    #[serde(flatten)]
+    status: ClockStatus,
+}
+
+#[tauri::command]
+async fn get_clock_status(app: tauri::AppHandle) -> Result<ClockStatusView, AppError> {
+    let link = tokio::task::spawn_blocking(clock_sync::scan_link)
+        .await
+        .map_err(|e| AppError::Protocol(format!("scan task: {e}")))?;
+    Ok(ClockStatusView {
+        link,
+        status: app.state::<Arc<ClockState>>().snapshot(),
+    })
+}
+
+#[tauri::command]
+async fn sync_clock_now(app: tauri::AppHandle) -> Result<ClockStatusView, AppError> {
+    clock_sync::sync_now(&app, Reason::Manual).await?;
+    get_clock_status(app).await
+}
+
+/// Show the main window, creating it (and its webview) if it was closed
+/// to the tray or the app started with `--tray`.
+pub fn show_main_window(app: &tauri::AppHandle) {
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = window.unminimize();
+        let _ = window.show();
+        let _ = window.set_focus();
+        return;
+    }
+    let Some(config) = app
+        .config()
+        .app
+        .windows
+        .iter()
+        .find(|w| w.label == "main")
+        .cloned()
+    else {
+        return;
+    };
+    let app = app.clone();
+    // Never build a webview on the thread that runs the event loop's
+    // callback; a plain thread hands it to the event loop and waits.
+    std::thread::spawn(move || {
+        match tauri::WebviewWindowBuilder::from_config(&app, &config).and_then(|b| b.build()) {
+            Ok(window) => {
+                let _ = window.set_focus();
+            }
+            Err(e) => tracing::error!(?e, "could not open the main window"),
+        }
+    });
+}
+
+/// Closing the window to the tray: WebKitGTK keeps its web and network
+/// processes (~350 MB) alive for the app's whole life once a webview has
+/// existed, even after the window is destroyed. So instead of idling with
+/// them, replace this process with a fresh `--tray` instance (same PID,
+/// ~60 MB). Waits for HID and TFT work in flight, and saves the window
+/// size first (the plugin otherwise writes it at exit).
+fn relaunch_in_tray(app: tauri::AppHandle) {
+    tauri::async_runtime::spawn(async move {
+        let _tft = tft_io::lock().await;
+        let conn = app.state::<Arc<ConnState>>().inner().clone();
+        let _hid = conn.0.lock().await;
+        {
+            use tauri_plugin_window_state::AppHandleExt;
+            let _ = app.save_window_state(
+                tauri_plugin_window_state::StateFlags::SIZE
+                    | tauri_plugin_window_state::StateFlags::MAXIMIZED,
+            );
+        }
+        let exe = std::env::current_exe()
+            .ok()
+            .filter(|p| p.exists())
+            .unwrap_or_else(|| "/proc/self/exe".into());
+        tracing::info!("window closed; continuing in the tray");
+        use std::os::unix::process::CommandExt;
+        let err = std::process::Command::new(exe).arg("--tray").exec();
+        // exec only returns on failure: stay as we are, still in the tray.
+        tracing::warn!(
+            ?err,
+            "could not restart into the tray; keeping this process"
+        );
+    });
+}
+
+/// After [`relaunch_in_tray`] the old WebKit helpers are still our
+/// children; they exit as soon as their IPC sockets close and must be
+/// reaped, or they linger as zombies. Only the PIDs present at start are
+/// waited for, so `Command::output()` elsewhere keeps its own children.
+fn reap_inherited_children() {
+    let Ok(tasks) = std::fs::read_dir("/proc/self/task") else {
+        return;
+    };
+    let pids: Vec<i32> = tasks
+        .flatten()
+        .filter_map(|t| std::fs::read_to_string(t.path().join("children")).ok())
+        .flat_map(|text| {
+            text.split_whitespace()
+                .filter_map(|p| p.parse().ok())
+                .collect::<Vec<i32>>()
+        })
+        .collect();
+    if pids.is_empty() {
+        return;
+    }
+    std::thread::spawn(move || {
+        for pid in pids {
+            let mut status = 0;
+            // SAFETY: plain syscall on a PID that is our child.
+            unsafe { libc::waitpid(pid, &mut status, 0) };
+        }
+    });
+}
+
+/// Apply a lighting config, remember it for the tray, restore the TFT.
+pub(crate) async fn apply_lighting_config(
+    app: &tauri::AppHandle,
+    config: LightingConfig,
+) -> Result<(), AppError> {
+    app.state::<Arc<ConnState>>()
         .with(|slot| {
-            let conn = ensure_open(slot)?;
-            conn.set_tft_datetime(&now)?;
+            ensure_open(slot)?.set_lighting(&config)?;
             Ok(())
         })
         .await?;
-    Ok(now)
+    remember_lighting(app, &config);
+    restore_tft_quietly(app.state::<Arc<TftMemory>>().inner());
+    Ok(())
+}
+
+fn remember_lighting(app: &tauri::AppHandle, config: &LightingConfig) {
+    app.state::<Arc<SettingsState>>()
+        .update(|s| settings::push_recent(&mut s.recent_lighting, config));
+    tray::refresh(app);
 }
 
 /// Upload a user-supplied image (PNG, JPEG, or GIF) to the TFT.
@@ -737,9 +932,23 @@ pub fn run() {
         .with_ansi(std::io::IsTerminal::is_terminal(&std::io::stderr()))
         .init();
 
+    // `--tray`: start hidden, with only the tray icon (used by autostart).
+    let start_hidden = std::env::args().any(|a| a == "--tray");
+    reap_inherited_children();
+
     let builder = tauri::Builder::default()
+        // First, so a second launch hands over before doing anything else:
+        // it opens the running instance's window and exits.
+        .plugin(tauri_plugin_single_instance::init(|app, argv, _cwd| {
+            if !argv.iter().any(|a| a == "--tray") {
+                show_main_window(app);
+            }
+        }))
         .manage(Arc::new(ConnState::default()))
         .manage(Arc::new(TftMemory::default()))
+        .manage(Arc::new(SettingsState::load()))
+        .manage(Arc::new(ClockState::default()))
+        .manage(Arc::new(TrayState::default()))
         .plugin(tauri_plugin_dialog::init())
         // Size and maximized state only: Wayland doesn't let clients place
         // their own windows, so restoring a position would be meaningless.
@@ -787,8 +996,13 @@ pub fn run() {
             tft_factory_default,
             tft_forget_memory,
             tft_sync_clock,
+            get_app_settings,
+            set_close_to_tray,
+            set_autostart,
+            get_clock_status,
+            sync_clock_now,
         ])
-        .setup(|app| {
+        .setup(move |app| {
             use tauri::menu::{AboutMetadataBuilder, Menu, MenuItem, PredefinedMenuItem, SubmenuBuilder};
 
             // About dialog: credits the upstream project and its author.
@@ -805,19 +1019,19 @@ pub fn run() {
                 .build();
 
             // GTK menu bar: only items that actually work on Linux.
-            let file_menu = SubmenuBuilder::new(app, "File")
-                .item(&PredefinedMenuItem::about(app, Some("About"), Some(about_meta))?)
+            let file_menu = SubmenuBuilder::new(app, "Archivo")
+                .item(&PredefinedMenuItem::about(app, Some("Acerca de"), Some(about_meta))?)
                 .separator()
-                .item(&MenuItem::with_id(app, "quit", "Quit", true, Some("CmdOrCtrl+Q"))?)
+                .item(&MenuItem::with_id(app, "quit", "Salir", true, Some("CmdOrCtrl+Q"))?)
                 .build()?;
 
-            let view_menu = SubmenuBuilder::new(app, "View")
+            let view_menu = SubmenuBuilder::new(app, "Ver")
                 .item(&MenuItem::with_id(
-                    app, "reload", "Reload", true, Some("CmdOrCtrl+R"),
+                    app, "reload", "Recargar", true, Some("CmdOrCtrl+R"),
                 )?)
                 .separator()
                 .item(&MenuItem::with_id(
-                    app, "toggle_devtools", "Toggle DevTools", true, Some("CmdOrCtrl+Shift+I"),
+                    app, "toggle_devtools", "Herramientas de desarrollo", true, Some("CmdOrCtrl+Shift+I"),
                 )?)
                 .build()?;
 
@@ -843,8 +1057,29 @@ pub fn run() {
                 _ => {}
             });
 
+            // The tray, then the window unless started hidden. Without a
+            // tray (no StatusNotifierWatcher) the window always opens.
+            let handle = app.handle().clone();
+            let tray_up = tauri::async_runtime::block_on(tray::start(&handle));
+            if !start_hidden || !tray_up {
+                show_main_window(&handle);
+            }
+            clock_sync::spawn_scheduler(handle.clone());
+            clock_sync::spawn_resume_listener(handle);
             Ok(())
         })
-        .run(tauri::generate_context!())
-        .expect("error while running AK820 Pro app");
+        .build(tauri::generate_context!())
+        .expect("error while building AK820 Pro app")
+        .run(|app, event| {
+            // Closing the last window ends the app unless the tray keeps it.
+            // An explicit exit (tray "Salir", Ctrl+Q) carries a code.
+            if let tauri::RunEvent::ExitRequested { code: None, api, .. } = event {
+                let keep = app.state::<Arc<TrayState>>().is_active()
+                    && app.state::<Arc<SettingsState>>().get().close_to_tray;
+                if keep {
+                    api.prevent_exit();
+                    relaunch_in_tray(app.clone());
+                }
+            }
+        });
 }

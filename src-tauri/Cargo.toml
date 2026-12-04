@@ -33,7 +33,17 @@ thiserror = { workspace = true }
 tokio = { version = "1", features = ["sync", "time"] }
 # Remembers the window size / maximized state between launches.
 tauri-plugin-window-state = "2"
+# A second launch (menu entry while the tray runs) opens the running
+# instance's window instead of starting another process.
+tauri-plugin-single-instance = "2"
+# Tray icon as a native StatusNotifierItem (Plasma's tray protocol).
+ksni = "0.3"
+# logind's PrepareForSleep signal on the system bus (re-sync after resume).
+zbus = { version = "5", default-features = false, features = ["tokio"] }
+futures-util = { version = "0.3", default-features = false }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 # Only for `glib::set_prgname` in main.rs (same version GTK already links).
 glib = "0.18"
+# waitpid() for the WebKit helpers left over from before a re-exec into the tray.
+libc = "0.2"
