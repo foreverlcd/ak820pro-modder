@@ -36,22 +36,11 @@ impl TrayState {
     }
 }
 
+/// The icon theme's monochrome keyboard: Plasma's tray icons are
+/// symbolic and follow the panel colours; the app icon (a dark square)
+/// would disappear on a dark panel.
 fn icon_name() -> String {
-    // The packaged icon; a development build without it gets a stock one.
-    let installed = ["32x32", "128x128", "256x256", "512x512"]
-        .iter()
-        .any(|size| {
-            std::path::Path::new(&format!(
-                "/usr/share/icons/hicolor/{size}/apps/{}.png",
-                crate::APP_ID
-            ))
-            .exists()
-        });
-    if installed {
-        crate::APP_ID.into()
-    } else {
-        "input-keyboard".into()
-    }
+    "input-keyboard".into()
 }
 
 /// Tooltip text, kept separate for testing.
