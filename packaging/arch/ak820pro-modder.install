@@ -1,14 +1,16 @@
 post_install() {
   cat <<'MSG'
 ==> AK820 Pro Modder (Arch)
-    Apply the new udev rule to an already-plugged keyboard:
+    Apply the udev rule to an already-plugged keyboard or 2.4 GHz receiver:
       sudo udevadm control --reload
       sudo udevadm trigger --action=change --subsystem-match=hidraw
       systemctl --user daemon-reload
-    Re-plug the keyboard (or log in again) and its clock is set by
-    ak820-clock-sync.service; that happens on every connect from now on.
-    Check it with:  journalctl --user -u ak820-clock-sync.service
-    Turn it off with:  systemctl --user mask ak820-clock-sync.service
+    From then on ak820-clock-sync.service sets the keyboard clock whenever
+    the keyboard (cable) or its receiver (0c45:fdfd) is plugged in.
+      journalctl --user -u ak820-clock-sync.service
+      systemctl --user mask ak820-clock-sync.service   # to turn it off
+    For re-sync after suspend, daily and on DST changes, keep the app in
+    the tray: Aplicación > "Iniciar con la sesión" (or ak820pro-app --tray).
 MSG
 }
 

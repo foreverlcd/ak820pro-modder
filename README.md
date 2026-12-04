@@ -57,8 +57,23 @@ active yet (re-plug the keyboard).
 
 The same rule asks your systemd user instance to start
 `ak820-clock-sync.service` (a oneshot running `ak820 clock`) whenever the
-keyboard is plugged in, and once at login if it is already connected.
-Nothing needs enabling; re-plug the keyboard after installing.
+keyboard (cable) or its 2.4 GHz receiver (`0c45:fdfd`) is plugged in,
+and once at login if it is already connected. Over the receiver the
+clock goes through its `0xFF60` interface (32-byte reports, command
+`0C`). Nothing needs enabling; re-plug the keyboard after installing.
+
+### Tray
+
+`ak820pro-app --tray` starts with only a tray icon (StatusNotifierItem,
+shown by Plasma's system tray). Its menu opens the window, re-applies one
+of the last four lighting settings or turns the lighting off, and syncs
+the clock; the tooltip shows how the keyboard is connected. While it
+runs it re-syncs the clock a few seconds after resume from suspend, once
+a day and when the UTC offset changes (DST, time zone). Closing the
+window keeps the tray (switch it off under *Aplicación*); the app then
+restarts itself without its webview, using about 60 MB.
+*Aplicación → Iniciar con la sesión* writes
+`~/.config/autostart/ak820pro-modder.desktop` to start it at login.
 
 ```bash
 systemctl --user daemon-reload                       # pick up the new unit
@@ -88,6 +103,9 @@ See [`docs/INSTALL.md`](docs/INSTALL.md) for details and troubleshooting.
   the stock clock page.
 - **System:** battery, sleep timer, clock; firmware, profile and game
   mode on family A.
+- **Themes:** Plasma (default, Breeze Dark with the Arch blue), Panel
+  (instrument panel with seven-segment readouts) and Ámbar (warm greys,
+  amber accent); switch under *Aplicación*. The UI is in Spanish.
 - **Keymap and macros:** stored on the keyboard, family A only. On boards
   that don't support them (family B) the tabs are hidden.
 - **Presets:** curated lighting (and, on family A, key-override) bundles.

@@ -11,7 +11,7 @@ pkgrel=1
 pkgdesc='Control app and CLI for the Epomaker / Ajazz AK820 Pro keyboard (Arch build of AK820 Pro Modder)'
 arch=('x86_64')
 url='https://github.com/wsclx/ak820pro-modder'
-license=('MIT')
+license=('MIT' 'OFL-1.1')
 depends=(
   'cairo'
   'dbus'
@@ -62,7 +62,8 @@ check() {
   cd "$pkgname"
   export RUSTUP_TOOLCHAIN=stable
   export CARGO_TARGET_DIR="$srcdir/$pkgname/target"
-  cargo test --release --frozen -p ak820-protocol -p ak820-cli
+  cargo test --release --frozen -p ak820-protocol -p ak820-cli -p ak820pro-app
+  pnpm test
 }
 
 package() {
@@ -87,5 +88,8 @@ package() {
     "$pkgdir/usr/lib/systemd/user/ak820-clock-sync.service"
 
   install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+  # Bundled into the binary for the "Panel" theme (SIL OFL 1.1).
+  install -Dm644 src/assets/fonts/DSEG-LICENSE.txt \
+    "$pkgdir/usr/share/licenses/$pkgname/DSEG-LICENSE.txt"
   install -Dm644 README.md "$pkgdir/usr/share/doc/$pkgname/README.md"
 }
