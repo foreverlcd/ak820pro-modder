@@ -11,18 +11,31 @@
   "app": {
     "windows": [
       {
-        "title": "AK820 Pro Modder",
+        "title": "AK820 Pro Modder (Arch)",
         "width": 1180,
         "height": 760,
         "minWidth": 960,
         "minHeight": 640,
         "resizable": true,
         "fullscreen": false,
-        "decorations": true
+        "decorations": true,
+        "label": "main"
       }
     ],
     "security": {
-      "csp": null
+      "csp": {
+        "default-src": "'self'",
+        "script-src": "'self'",
+        "style-src": "'self' 'unsafe-inline'",
+        "img-src": "'self' data: blob:",
+        "font-src": "'self' data:",
+        "connect-src": "ipc: http://ipc.localhost",
+        "object-src": "'none'",
+        "base-uri": "'none'",
+        "form-action": "'none'",
+        "frame-ancestors": "'none'"
+      },
+      "freezePrototype": true
     }
   },
   "bundle": {
