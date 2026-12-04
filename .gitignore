@@ -71,3 +71,9 @@ ruvector.db
 *.tsbuildinfo
 vite.config.js
 vite.config.d.ts
+
+# makepkg build output
+packaging/arch/src/
+packaging/arch/pkg/
+packaging/arch/ak820pro-modder/
+packaging/arch/*.pkg.tar.*
