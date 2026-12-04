@@ -6,7 +6,7 @@
 # To build from another clone or branch, override _repo / _branch, e.g.
 #   _repo=git+https://example.org/ak820pro-modder.git makepkg
 pkgname=ak820pro-modder
-pkgver=0.7.0_beta.r58.g616e1d4
+pkgver=0.7.0_beta.r60.gde4d884
 pkgrel=1
 pkgdesc='Control app and CLI for the Epomaker / Ajazz AK820 Pro keyboard (Arch build of AK820 Pro Modder)'
 arch=('x86_64')
@@ -50,7 +50,9 @@ prepare() {
 build() {
   cd "$pkgname"
   export RUSTUP_TOOLCHAIN=stable
-  export CARGO_TARGET_DIR=target
+  # Absolute: `tauri build` runs cargo from src-tauri/, where a relative
+  # target dir would land in src-tauri/target.
+  export CARGO_TARGET_DIR="$srcdir/$pkgname/target"
   # `tauri build` runs `pnpm build` (tsc + vite) first, then cargo.
   pnpm exec tauri build --no-bundle -- --frozen
   cargo build --release --frozen -p ak820-cli
@@ -59,7 +61,7 @@ build() {
 check() {
   cd "$pkgname"
   export RUSTUP_TOOLCHAIN=stable
-  export CARGO_TARGET_DIR=target
+  export CARGO_TARGET_DIR="$srcdir/$pkgname/target"
   cargo test --release --frozen -p ak820-protocol -p ak820-cli
 }
 
