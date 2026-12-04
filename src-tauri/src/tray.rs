@@ -19,7 +19,7 @@ pub struct AppTray {
     link: Link,
     clock: clock_sync::ClockStatus,
     recent: Vec<LightingConfig>,
-    icon: String,
+    icon: Vec<ksni::Icon>,
 }
 
 /// The running tray, if the desktop has a StatusNotifierWatcher.
@@ -36,11 +36,30 @@ impl TrayState {
     }
 }
 
-/// The icon theme's monochrome keyboard: Plasma's tray icons are
-/// symbolic and follow the panel colours; the app icon (a dark square)
-/// would disappear on a dark panel.
-fn icon_name() -> String {
-    "input-keyboard".into()
+/// The app icon (Ajazz logo), embedded so the tray needs no installed
+/// icon theme entry; the red outline reads well on a dark panel.
+fn icon_pixmaps() -> Vec<ksni::Icon> {
+    [
+        &include_bytes!("../icons/32x32.png")[..],
+        &include_bytes!("../icons/128x128.png")[..],
+    ]
+    .iter()
+    .filter_map(|bytes| image::load_from_memory(bytes).ok())
+    .map(|img| {
+        let rgba = img.to_rgba8();
+        let (width, height) = rgba.dimensions();
+        // StatusNotifierItem wants ARGB32 in network byte order.
+        let data = rgba
+            .pixels()
+            .flat_map(|p| [p[3], p[0], p[1], p[2]])
+            .collect();
+        ksni::Icon {
+            width: width as i32,
+            height: height as i32,
+            data,
+        }
+    })
+    .collect()
 }
 
 /// Tooltip text, kept separate for testing.
@@ -66,7 +85,7 @@ impl ksni::Tray for AppTray {
         crate::APP_DISPLAY_NAME.into()
     }
 
-    fn icon_name(&self) -> String {
+    fn icon_pixmap(&self) -> Vec<ksni::Icon> {
         self.icon.clone()
     }
 
@@ -76,7 +95,7 @@ impl ksni::Tray for AppTray {
 
     fn tool_tip(&self) -> ksni::ToolTip {
         ksni::ToolTip {
-            icon_name: self.icon.clone(),
+            icon_pixmap: self.icon.clone(),
             title: "AK820 Pro".into(),
             description: tooltip_text(self.link, &self.clock),
             ..Default::default()
@@ -199,7 +218,7 @@ pub async fn start(app: &AppHandle) -> bool {
         link: clock_sync::scan_link(),
         clock: app.state::<Arc<ClockState>>().snapshot(),
         recent,
-        icon: icon_name(),
+        icon: icon_pixmaps(),
     };
     match tray.spawn().await {
         Ok(handle) => {
@@ -255,6 +274,14 @@ fn spawn_link_watch(app: AppHandle) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn embedded_icons_decode() {
+        let icons = icon_pixmaps();
+        assert_eq!(icons.len(), 2);
+        assert_eq!((icons[0].width, icons[0].height), (32, 32));
+        assert_eq!(icons[0].data.len(), 32 * 32 * 4);
+    }
 
     #[test]
     fn tooltip_reports_link_and_last_sync() {

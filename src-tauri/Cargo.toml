@@ -41,6 +41,8 @@ ksni = "0.3"
 # logind's PrepareForSleep signal on the system bus (re-sync after resume).
 zbus = { version = "5", default-features = false, features = ["tokio"] }
 futures-util = { version = "0.3", default-features = false }
+# Decode the embedded tray icon (same crate/features the protocol crate uses).
+image = { version = "0.25", default-features = false, features = ["png"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 # Only for `glib::set_prgname` in main.rs (same version GTK already links).

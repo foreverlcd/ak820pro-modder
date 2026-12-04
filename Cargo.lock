@@ -52,6 +52,7 @@ dependencies = [
  "anyhow",
  "futures-util",
  "glib",
+ "image",
  "ksni",
  "libc",
  "serde",
