@@ -242,7 +242,8 @@ pub(crate) fn set_sleep(device: &HidDevice, pid: u16, minutes: u8) -> Result<()>
 }
 
 /// Resolve the host-local date and time without changing system timezone.
-/// macOS date provides the effective offset including daylight saving.
+/// `date +%z` gives the effective offset including daylight saving; this
+/// avoids `time`'s local-offset lookup, which is unsound in threaded programs.
 pub fn local_now() -> Result<time::OffsetDateTime> {
     #[cfg(unix)]
     {
