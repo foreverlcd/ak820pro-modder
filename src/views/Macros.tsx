@@ -3,6 +3,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { PageHeader } from "../components/Layout";
 import { Badge, Button, Card, ErrorBanner, Mono } from "../components/ui";
 import { formatError } from "../errors";
+import { Circle, Square, X } from "lucide-react";
 
 /* ----------------------------------------------------------------- types -- */
 
@@ -251,7 +252,7 @@ export function Macros() {
     let candidate = 0;
     while (used.has(candidate) && candidate < limits.slot_count) candidate += 1;
     if (candidate >= limits.slot_count) {
-      setErr(`All ${limits.slot_count} macro slots are taken.`);
+      setErr(`Las ${limits.slot_count} ranuras de macro están ocupadas.`);
       return;
     }
     const fresh: Macro = { macro_id: candidate, name: null, actions: [] };
@@ -287,7 +288,7 @@ export function Macros() {
       const size = 4 + m.actions.length * 4;
       if (size > limits.byte_limit) {
         setErr(
-          `Macro #${m.macro_id} has ${m.actions.length} actions (${size} B) — exceeds ${limits.byte_limit} B device limit.`,
+          `La macro #${m.macro_id} tiene ${m.actions.length} acciones (${size} B) y supera el límite del dispositivo de ${limits.byte_limit} B.`,
         );
         return;
       }
@@ -321,16 +322,16 @@ export function Macros() {
     <>
       <PageHeader
         title="Macros"
-        description="Record key sequences once, replay them with a single key press. Up to 100 slots, 79 actions per macro."
+        description="Grabe secuencias de teclas una vez y reprodúzcalas con una sola pulsación. Hasta 100 ranuras y 79 acciones por macro."
         action={
           <div className="flex gap-2">
             {dirty && (
               <Button variant="ghost" size="sm" onClick={discard} disabled={busy}>
-                Discard
+                Descartar
               </Button>
             )}
             <Button variant="primary" size="sm" onClick={save} disabled={busy || !dirty}>
-              {busy ? "Writing…" : dirty ? "Save to device" : "Saved"}
+              {busy ? "Escribiendo…" : dirty ? "Guardar en el dispositivo" : "Guardado"}
             </Button>
           </div>
         }
@@ -340,15 +341,15 @@ export function Macros() {
 
       <div className="grid gap-6 lg:grid-cols-[280px_1fr]">
         {/* ----- slot list ----- */}
-        <Card title="Slots" action={
+        <Card title="Ranuras" action={
           <Button size="sm" variant="ghost" onClick={addMacroSlot} disabled={busy || limits === null}>
-            + New
+            + Nueva
           </Button>
         }>
           {remote === null ? (
-            <p className="text-sm text-fg-2">Reading…</p>
+            <p className="text-sm text-fg-2">Leyendo…</p>
           ) : draft.length === 0 ? (
-            <p className="text-sm text-fg-2">No macros yet. Click <b>+ New</b> to create one.</p>
+            <p className="text-sm text-fg-2">Aún no hay macros. Haga clic en <b>+ Nueva</b> para crear una.</p>
           ) : (
             <ul className="-mx-2 space-y-px">
               {draft.map((m) => {
@@ -388,14 +389,14 @@ export function Macros() {
                 onClick={() => deleteMacro(selected.macro_id)}
                 disabled={busy}
               >
-                Delete
+                Eliminar
               </Button>
             )
           }
         >
           {selected === null ? (
             <p className="text-sm text-fg-2">
-              Select a macro on the left, or create a new one to start recording.
+              Seleccione una macro a la izquierda o cree una nueva para empezar a grabar.
             </p>
           ) : (
             <MacroEditor
@@ -450,7 +451,7 @@ function MacroEditor({
     <div className="space-y-5">
       {/* name */}
       <div>
-        <label className="kicker mb-1 block">Name (local)</label>
+        <label className="kicker mb-1 block">Nombre (local)</label>
         <input
           value={name}
           onChange={(e) => onNameChange(e.target.value)}
@@ -458,7 +459,7 @@ function MacroEditor({
           className="w-full rounded-md border border-line bg-surface-elevated/40 px-3 py-2 text-sm text-fg-0 outline-none focus:border-accent-500/60"
         />
         <p className="mt-1 text-xs text-fg-3">
-          Names are stored on this computer only — the keyboard firmware doesn't keep them.
+          Los nombres solo se guardan en este equipo; el firmware del teclado no los conserva.
         </p>
       </div>
 
@@ -466,19 +467,21 @@ function MacroEditor({
       <div className="flex flex-wrap items-center gap-3">
         {recording ? (
           <Button variant="danger" size="sm" onClick={onStopRecording}>
-            ⏹ Stop recording
+            <Square size={12} strokeWidth={1.8} aria-hidden />
+            Detener grabación
           </Button>
         ) : (
           <Button variant="primary" size="sm" onClick={onStartRecording}>
-            ⏺ Record
+            <Circle size={12} strokeWidth={1.8} aria-hidden />
+            Grabar
           </Button>
         )}
         <Button variant="ghost" size="sm" onClick={onClear} disabled={macro.actions.length === 0 || recording}>
-          Clear actions
+          Borrar acciones
         </Button>
         <div className="ml-auto flex items-center gap-3 text-xs text-fg-2">
           <span>
-            <Mono>{macro.actions.length}</Mono> actions
+            <Mono>{macro.actions.length}</Mono> acciones
           </span>
           <span className="flex items-center gap-2">
             <span className="relative h-1.5 w-24 overflow-hidden rounded-full bg-surface-base">
@@ -496,11 +499,11 @@ function MacroEditor({
       </div>
 
       {recording && (
-        <div className="rounded-md border border-accent-500/40 bg-accent-glow px-3 py-2 text-sm text-fg-1">
-          Recording — every keypress in this window goes into the macro.
+        <div className="rounded-md border border-accent-500/40 bg-accent-500/10 px-3 py-2 text-sm text-fg-1">
+          Grabando: cada pulsación en esta ventana se añade a la macro.
           <br />
           <span className="text-xs text-fg-3">
-            Inter-event delays are captured as wall-clock milliseconds. Click <b>Stop</b> when done.
+            Los retardos entre eventos se registran en milisegundos reales. Haga clic en <b>Detener grabación</b> al terminar.
           </span>
         </div>
       )}
@@ -508,7 +511,7 @@ function MacroEditor({
       {/* timeline */}
       {macro.actions.length === 0 ? (
         <p className="text-sm text-fg-3">
-          Empty macro. Press <b>Record</b> and type to capture events.
+          Macro vacía. Pulse <b>Grabar</b> y escriba para capturar eventos.
         </p>
       ) : (
         <div className="overflow-hidden rounded-md border border-line">
@@ -516,9 +519,9 @@ function MacroEditor({
             <thead className="bg-surface-elevated/40 text-xs uppercase tracking-wide text-fg-3">
               <tr>
                 <th className="w-10 px-3 py-2 text-left">#</th>
-                <th className="px-3 py-2 text-left">Action</th>
-                <th className="px-3 py-2 text-left">Key</th>
-                <th className="px-3 py-2 text-left">Delay (ms)</th>
+                <th className="px-3 py-2 text-left">Acción</th>
+                <th className="px-3 py-2 text-left">Tecla</th>
+                <th className="px-3 py-2 text-left">Retardo (ms)</th>
                 <th className="w-10" />
               </tr>
             </thead>
@@ -528,12 +531,12 @@ function MacroEditor({
                   <td className="px-3 py-1.5 text-fg-3">{i + 1}</td>
                   <td className="px-3 py-1.5">
                     <Badge tone={a.is_press ? "accent" : "neutral"}>
-                      {a.is_press ? "press" : "release"}
+                      {a.is_press ? "pulsar" : "soltar"}
                     </Badge>
                   </td>
                   <td className="px-3 py-1.5 font-mono text-fg-1">
                     {HID_TO_LABEL[a.key_code] ?? `0x${a.key_code.toString(16).padStart(2, "0")}`}
-                    <span className="ml-2 text-xs text-fg-3">[{a.kind}]</span>
+                    <span className="ml-2 text-xs text-fg-3">[{a.kind === "mouse" ? "ratón" : "teclado"}]</span>
                   </td>
                   <td className="px-3 py-1.5">
                     <input
@@ -551,9 +554,9 @@ function MacroEditor({
                     <button
                       onClick={() => onRemove(i)}
                       className="text-fg-3 hover:text-bad"
-                      aria-label={`Remove action ${i + 1}`}
+                      aria-label={`Quitar acción ${i + 1}`}
                     >
-                      ×
+                      <X size={14} strokeWidth={1.8} />
                     </button>
                   </td>
                 </tr>

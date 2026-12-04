@@ -20,7 +20,7 @@ export const useCapabilities = () => useContext(CapabilityContext);
 export function UnavailableFeature({ name }: { name: string }) {
   return <div className="rounded-lg border border-line bg-surface p-6">
     <h1 className="mb-3 text-xl font-medium">{name}</h1>
-    <p className="text-sm text-fg-2">This keyboard uses a different firmware protocol. {name} is not supported for this revision yet. No keyboard settings have been changed.</p>
-    <p className="mt-3 text-sm text-fg-2">Lighting, clock, sleep timer and image/GIF upload are available.</p>
+    <p className="text-sm text-fg-2">Este teclado usa un protocolo de firmware distinto. {name} aún no es compatible con esta revisión. No se cambió ningún ajuste del teclado.</p>
+    <p className="mt-3 text-sm text-fg-2">Están disponibles la iluminación, el reloj, el temporizador de suspensión y la carga de imágenes/GIF.</p>
   </div>;
 }

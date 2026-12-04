@@ -41,6 +41,12 @@ interface TftPresetInfo {
 
 type FitMode = "fill" | "contain" | "stretch";
 
+const FIT_LABELS: Record<FitMode, string> = {
+  fill: "Rellenar",
+  contain: "Contener",
+  stretch: "Estirar",
+};
+
 /** Mirrors `ak820_protocol::commands::tft::TftUploadReport`. */
 interface TftUploadReport {
   chunks: number;
@@ -63,8 +69,8 @@ interface TftDateTime {
 function uploadSummary(r: TftUploadReport): string {
   const took = formatDuration(r.elapsed_ms);
   return r.paced_ms === null
-    ? `${r.chunks} chunks, all acknowledged by the keyboard, ${took}.`
-    : `${r.chunks} chunks in ${took}; the keyboard acknowledged ${r.acknowledged}, the rest were paced at ${r.paced_ms} ms.`;
+    ? `${r.chunks} bloques, todos confirmados por el teclado, en ${took}.`
+    : `${r.chunks} bloques en ${took}; el teclado confirmó ${r.acknowledged} y el resto se envió con pausas de ${r.paced_ms} ms.`;
 }
 
 const pad2 = (n: number) => String(n).padStart(2, "0");
@@ -101,8 +107,8 @@ export function Tft() {
     const legacy = devices.some((d) => d.is_tft && d.protocol === "legacy_feature");
     if (!legacy) return false;
     const accepted = await confirm(
-      "This keyboard uses the older screen protocol. Upload will replace the stored animation. If transfer fails, the previous animation may be lost and another upload may be needed. Continue?",
-      { title: "Replace TFT animation", kind: "warning" },
+      "Este teclado usa el protocolo de pantalla antiguo. La carga reemplazará la animación guardada. Si la transferencia falla, puede perderse la animación anterior y será necesario volver a cargarla. ¿Desea continuar?",
+      { title: "Reemplazar animación TFT", kind: "warning" },
     );
     return accepted ? true : null;
   }
@@ -122,8 +128,8 @@ export function Tft() {
       const p = presets?.find((x) => x.id === selected);
       setInfo(
         p
-          ? `Uploaded ${p.display_name} (${p.frame_count} frame${p.frame_count === 1 ? "" : "s"}, ${formatDuration(p.total_ms)}). ${uploadSummary(report)}`
-          : `Uploaded. ${uploadSummary(report)}`,
+          ? `Se cargó ${p.display_name} (${p.frame_count} ${p.frame_count === 1 ? "fotograma" : "fotogramas"}, ${formatDuration(p.total_ms)}). ${uploadSummary(report)}`
+          : `Carga completada. ${uploadSummary(report)}`,
       );
     } catch (e) {
       setErr(formatError(e));
@@ -142,7 +148,7 @@ export function Tft() {
         directory: false,
         filters: [
           {
-            name: "Image",
+            name: "Imagen",
             extensions: ["png", "jpg", "jpeg", "gif"],
           },
         ],
@@ -155,7 +161,7 @@ export function Tft() {
       if (allowLegacy === null) return;
       const report = await invoke<TftUploadReport>("apply_tft_image", { path, fit, allowLegacy });
       const name = path.split("/").pop() ?? path;
-      setInfo(`Uploaded ${name} (fit: ${fit}). ${uploadSummary(report)}`);
+      setInfo(`Se cargó ${name} (ajuste: ${FIT_LABELS[fit].toLowerCase()}). ${uploadSummary(report)}`);
     } catch (e) {
       setErr(formatError(e));
     } finally {
@@ -169,7 +175,7 @@ export function Tft() {
     setInfo(null);
     try {
       await invoke("tft_factory_default");
-      setInfo("Restored firmware-default animation.");
+      setInfo("Se restauró la animación predeterminada del firmware.");
     } catch (e) {
       setErr(formatError(e));
     } finally {
@@ -184,7 +190,7 @@ export function Tft() {
     try {
       const t = await invoke<TftDateTime>("tft_sync_clock");
       setInfo(
-        `Keyboard clock set to ${t.year}-${pad2(t.month)}-${pad2(t.day)} ${pad2(t.hour)}:${pad2(t.minute)}:${pad2(t.second)}.`,
+        `Reloj del teclado ajustado a ${t.year}-${pad2(t.month)}-${pad2(t.day)} ${pad2(t.hour)}:${pad2(t.minute)}:${pad2(t.second)}.`,
       );
     } catch (e) {
       setErr(formatError(e));
@@ -198,18 +204,18 @@ export function Tft() {
   return (
     <>
       <PageHeader
-        title="TFT Display"
+        title="Pantalla TFT"
         description={
-          "Pick a preset, upload your own still / GIF, or restore the factory animation."
+          "Elija un preajuste, cargue su propia imagen o GIF, o restaure la animación de fábrica."
         }
         action={
           <div className="flex items-center gap-2">
             <Button variant="ghost" onClick={() => void factoryDefault()} disabled={busy || legacy}>
-              Factory Default
+              Restaurar de fábrica
             </Button>
             {current && (
               <Button variant="primary" onClick={() => void applyPreset()} disabled={busy || !selected}>
-                {busy ? "Working…" : `Apply · ${current.display_name}`}
+                {busy ? "Procesando…" : `Aplicar · ${current.display_name}`}
               </Button>
             )}
           </div>
@@ -217,28 +223,28 @@ export function Tft() {
       />
 
       <ErrorBanner>{err}</ErrorBanner>
-      {legacy && <p className="mb-5 text-sm text-fg-2">Image/GIF upload is supported. Factory animation selection is unavailable on this revision.</p>}
+      {legacy && <p className="mb-5 text-sm text-fg-2">Se admite la carga de imágenes y GIF. La selección de la animación de fábrica no está disponible en esta revisión.</p>}
 
       <div className="grid gap-6">
         <Card
           title={
             <span className="inline-flex items-center gap-2">
-              <span>Custom image</span>
+              <span>Imagen personalizada</span>
               <Badge tone="neutral">Beta</Badge>
             </span>
           }
         >
           <p className="text-sm text-fg-2">
-            Pick a <code>.png</code>, <code>.jpg</code>, or <code>.gif</code> from disk —
-            it's decoded, resized to 128 × 128, quantised to RGB565, and uploaded.
-            GIFs become multi-frame animations (truncated to ≈ 30 frames; the
-            firmware's per-upload budget).
+            Elija un archivo <code>.png</code>, <code>.jpg</code> o <code>.gif</code> del disco:
+            se decodifica, se redimensiona a 128 × 128, se cuantiza a RGB565 y se carga.
+            Los GIF se convierten en animaciones de varios fotogramas (recortadas a
+            ≈ 30 fotogramas, el límite del firmware por carga).
           </p>
           <div className="mt-3 flex flex-wrap items-center gap-3">
             <Button variant="primary" onClick={() => void uploadImage()} disabled={busy}>
-              {busy ? "Working…" : "Choose image…"}
+              {busy ? "Procesando…" : "Elegir imagen…"}
             </Button>
-            <span className="text-xs uppercase tracking-wider text-fg-3">Fit:</span>
+            <span className="text-xs uppercase tracking-wider text-fg-3">Ajuste:</span>
             <div className="inline-flex overflow-hidden rounded-md border border-line">
               {(["fill", "contain", "stretch"] as FitMode[]).map((mode) => (
                 <button
@@ -253,39 +259,40 @@ export function Tft() {
                       : "bg-surface-raised text-fg-2 hover:bg-surface-elevated",
                   ].join(" ")}
                 >
-                  {mode}
+                  {FIT_LABELS[mode]}
                 </button>
               ))}
             </div>
           </div>
           <p className="mt-3 text-xs text-fg-3">
-            <strong>Fill</strong> = centre-crop to a square (edge-to-edge,
-            matches the AJAZZ web tool default). <strong>Contain</strong> =
-            letterbox with black bars to preserve the whole image.
-            <strong> Stretch</strong> = scale axes independently (only useful
-            if you've already cropped to a square).
+            <strong>Rellenar</strong> = recorta el centro en un cuadrado (de borde
+            a borde, como la herramienta web de AJAZZ). <strong>Contener</strong> =
+            añade franjas negras para conservar la imagen completa.
+            <strong> Estirar</strong> = escala cada eje por separado (solo es útil
+            si ya recortó la imagen en un cuadrado).
           </p>
         </Card>
 
         <Card
           title={
             <span className="inline-flex items-center gap-2">
-              <span>Presets</span>
+              <span>Preajustes</span>
               <Badge tone="neutral">Beta</Badge>
             </span>
           }
         >
           {presets === null ? (
-            <p className="text-sm text-fg-3">Loading presets…</p>
+            <p className="text-sm text-fg-3">Cargando preajustes…</p>
           ) : (
             <>
               <p className="text-sm text-fg-2">
-                12 generated animations: 2 diagnostic patterns first (Quadrants,
-                Border) for verifying the display renders the full 128 × 128
-                area, then 10 decorative test colours / gradients / cycles.
-                Start with <span className="font-medium text-fg-1">Diagnostic
-                · Quadrants</span> on a fresh build — if all 4 colour quadrants
-                are visible, the protocol stack and dimensions are right.
+                12 animaciones generadas: primero 2 patrones de diagnóstico
+                (Quadrants, Border) para comprobar que la pantalla muestra toda el
+                área de 128 × 128, y después 10 colores, degradados y ciclos de
+                prueba decorativos. En una compilación nueva, empiece con{" "}
+                <span className="font-medium text-fg-1">Diagnostic · Quadrants</span>:
+                si se ven los 4 cuadrantes de color, la pila de protocolo y las
+                dimensiones son correctas.
               </p>
               <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
                 {presets.map((p) => {
@@ -308,7 +315,7 @@ export function Tft() {
                       <span className="flex w-full items-center justify-between">
                         <span className="font-medium">{p.display_name}</span>
                         <span className="text-[10px] uppercase tracking-wider text-fg-3">
-                          {p.frame_count} fr · {formatDuration(p.total_ms)}
+                          {p.frame_count} fot. · {formatDuration(p.total_ms)}
                         </span>
                       </span>
                       <span className="mt-1 text-xs text-fg-2">{p.description}</span>
@@ -321,7 +328,7 @@ export function Tft() {
         </Card>
 
         {info && (
-          <Card title="Status">
+          <Card title="Estado">
             <p className="text-sm text-fg-1">{info}</p>
           </Card>
         )}
@@ -329,24 +336,25 @@ export function Tft() {
         <Card
           title={
             <span className="inline-flex items-center gap-2">
-              <span>Clock &amp; display page</span>
+              <span>Reloj y página de pantalla</span>
               <Badge tone="neutral">Beta</Badge>
             </span>
           }
         >
           <p className="text-sm text-fg-2">
-            The keyboard keeps its own clock for the stock clock page on the
-            TFT. <strong>Sync clock</strong> sets it to this computer's local time.
+            El teclado tiene su propio reloj para la página de reloj de fábrica de
+            la pantalla TFT. <strong>Sincronizar reloj</strong> lo ajusta a la hora
+            local de este equipo.
           </p>
           <p className="mt-2 text-sm text-fg-2">
-            Still seeing the stock animation or the clock after an upload? On
-            stock firmware, <strong>Fn + Delete</strong> (<strong>Fn + Entf</strong>{" "}
-            on German keycaps) switches the display page between the clock and
-            your animation.
+            ¿Sigue viendo la animación de fábrica o el reloj después de una carga?
+            Con el firmware de fábrica, <strong>Fn + Delete</strong> (<strong>Fn + Entf</strong>{" "}
+            en teclados alemanes) cambia la página de la pantalla entre el reloj y
+            su animación.
           </p>
           <div className="mt-3">
             <Button variant="ghost" onClick={() => void syncClock()} disabled={busy}>
-              {busy ? "Working…" : "Sync clock"}
+              {busy ? "Procesando…" : "Sincronizar reloj"}
             </Button>
           </div>
         </Card>

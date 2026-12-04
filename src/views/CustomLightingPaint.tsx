@@ -174,24 +174,24 @@ export function CustomLightingPaint({ inheritedConfig }: Props) {
 
   if (remote === null) {
     return (
-      <Card title="Per-key RGB">
-        <p className="text-sm text-fg-2">Reading current LED state…</p>
+      <Card title="RGB por tecla">
+        <p className="text-sm text-fg-2">Leyendo el estado actual de los LED…</p>
       </Card>
     );
   }
 
   return (
     <Card
-      kicker="Per-key paint"
-      title="Click any key to paint it"
+      kicker="Pintura por tecla"
+      title="Haga clic en una tecla para pintarla"
       action={
         <div className="flex items-center gap-2">
           {lastApplied && (
-            <span className="text-xs text-fg-3">applied {lastApplied}</span>
+            <span className="text-xs text-fg-3">aplicado: {lastApplied}</span>
           )}
           {!legacy && (
             <Button size="sm" variant="ghost" onClick={() => void refresh()} disabled={busy}>
-              Reload
+              Recargar
             </Button>
           )}
           <Button
@@ -200,7 +200,7 @@ export function CustomLightingPaint({ inheritedConfig }: Props) {
             onClick={() => void apply(draft)}
             disabled={busy || !dirty}
           >
-            {busy ? "Writing…" : dirty ? "Apply" : "Saved"}
+            {busy ? "Escribiendo…" : dirty ? "Aplicar" : "Guardado"}
           </Button>
         </div>
       }
@@ -209,7 +209,7 @@ export function CustomLightingPaint({ inheritedConfig }: Props) {
 
       {/* paint controls */}
       <div className="mb-4 flex flex-wrap items-center gap-3 rounded-md border border-line/60 bg-surface-elevated/40 px-3 py-2">
-        <span className="kicker">Brush</span>
+        <span className="kicker">Pincel</span>
         <input
           type="color"
           value={"#" + paintColor}
@@ -228,10 +228,10 @@ export function CustomLightingPaint({ inheritedConfig }: Props) {
         />
         <span className="text-xs text-fg-3">·</span>
         <Button size="sm" variant="ghost" onClick={() => fillAll(paintColor)} disabled={busy}>
-          Fill all
+          Rellenar todo
         </Button>
         <Button size="sm" variant="ghost" onClick={() => clearAll()} disabled={busy}>
-          Clear all
+          Borrar todo
         </Button>
         {!legacy && (
           <label className="ml-auto flex cursor-pointer items-center gap-2 text-xs text-fg-2">
@@ -241,7 +241,7 @@ export function CustomLightingPaint({ inheritedConfig }: Props) {
               onChange={(e) => setAutoApply(e.target.checked)}
               className="h-3.5 w-3.5 accent-accent-500"
             />
-            Auto-apply
+            Aplicar automáticamente
           </label>
         )}
       </div>
@@ -258,18 +258,19 @@ export function CustomLightingPaint({ inheritedConfig }: Props) {
 
       {legacy && (
         <p className="mt-3 text-xs text-fg-3">
-          Paint the keys, then press Apply: every write is saved to the
-          keyboard's memory. This keyboard can't report its colours, so the
-          editor starts black and Apply writes the whole map. Colours follow
-          the ANSI LED layout; the ISO key left of Z is not mapped.
+          Pinte las teclas y luego pulse Aplicar: cada escritura se guarda en
+          la memoria del teclado. Este teclado no puede informar sus colores, así
+          que el editor empieza en negro y Aplicar escribe el mapa completo. Los
+          colores siguen la distribución de LED ANSI; la tecla ISO a la izquierda
+          de la Z no está asignada.
         </p>
       )}
 
       <p className="mt-4 border-t border-line/60 pt-3 text-xs text-fg-3">
-        Per-key RGB is the lighting mode at byte <Mono>0x80</Mono>. The 20
-        animated modes ignore this buffer; switching the lighting mode away
-        from <Badge tone="accent">custom</Badge> will hide your paint until
-        you switch back. Selected slot:{" "}
+        El RGB por tecla es el modo de iluminación del byte <Mono>0x80</Mono>.
+        Los 20 modos animados ignoran este búfer; si cambia a un modo distinto
+        de <Badge tone="accent">Personalizado</Badge>, su pintura quedará oculta
+        hasta que vuelva a él. Ranura seleccionada:{" "}
         <Mono>{selected === null ? "—" : `#${selected}`}</Mono>.
       </p>
     </Card>
@@ -415,7 +416,7 @@ function PaintCap({
           : "border-line/70 hover:border-line-strong",
       ].join(" ")}
       style={{ backgroundColor: bg, color: textColor }}
-      title={`Slot ${k.slot} · ${k.label} · rgb(${safeLed.red},${safeLed.green},${safeLed.blue})`}
+      title={`Ranura ${k.slot} · ${k.label} · rgb(${safeLed.red},${safeLed.green},${safeLed.blue})`}
     >
       <span className="pointer-events-none truncate px-1">{shortLabel(k.label)}</span>
     </button>

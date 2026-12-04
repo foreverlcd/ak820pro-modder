@@ -26,10 +26,49 @@ import type {
   Preset,
 } from "../types";
 import { formatError } from "../errors";
+import { lightingModeLabel } from "./Lighting";
+import {
+  Briefcase,
+  Crosshair,
+  Layers,
+  Music,
+  Radio,
+  Terminal,
+  X,
+  type LucideIcon,
+} from "lucide-react";
+
+/** Category ids come from Rust in English; these are display-only labels. */
+const ALL_CATEGORIES = "All";
+const CATEGORY_LABELS: Record<string, string> = {
+  [ALL_CATEGORIES]: "Todos",
+  Gaming: "Juegos",
+  Dev: "Desarrollo",
+  Office: "Oficina",
+  Creative: "Creativo",
+  Lifestyle: "Estilo de vida",
+};
+const CATEGORY_ICONS: Record<string, LucideIcon> = {
+  Gaming: Crosshair,
+  Dev: Terminal,
+  Office: Briefcase,
+  Creative: Music,
+  Lifestyle: Radio,
+};
+
+function categoryLabel(category: string): string {
+  return CATEGORY_LABELS[category] ?? category;
+}
+
+function CategoryIcon({ category, size }: { category: string; size: number }) {
+  const Icon = CATEGORY_ICONS[category] ?? Layers;
+  return <Icon size={size} strokeWidth={1.6} className="shrink-0 text-fg-1" aria-hidden />;
+}
+
 
 export function Presets() {
   const [presets, setPresets] = useState<Preset[] | null>(null);
-  const [activeCategory, setActiveCategory] = useState<string>("All");
+  const [activeCategory, setActiveCategory] = useState<string>(ALL_CATEGORIES);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [reviewing, setReviewing] = useState<Preset | null>(null);
@@ -42,14 +81,14 @@ export function Presets() {
   }, []);
 
   const categories = useMemo(() => {
-    if (!presets) return ["All"];
+    if (!presets) return [ALL_CATEGORIES];
     const set = new Set(presets.map((p) => p.category));
-    return ["All", ...Array.from(set)];
+    return [ALL_CATEGORIES, ...Array.from(set)];
   }, [presets]);
 
   const visible = useMemo(() => {
     if (!presets) return [];
-    if (activeCategory === "All") return presets;
+    if (activeCategory === ALL_CATEGORIES) return presets;
     return presets.filter((p) => p.category === activeCategory);
   }, [presets, activeCategory]);
 
@@ -73,8 +112,8 @@ export function Presets() {
   return (
     <>
       <PageHeader
-        title="Presets"
-        description="One-click cross-cutting profiles. Each preset patches lighting and (on boards that support it) key remaps for a specific use case. Applied additively — your other settings are preserved."
+        title="Preajustes"
+        description="Perfiles completos con un solo clic. Cada preajuste ajusta la iluminación y (en los teclados compatibles) la reasignación de teclas para un uso concreto. Se aplica de forma aditiva: el resto de sus ajustes se conserva."
       />
 
       <ErrorBanner>{err}</ErrorBanner>
@@ -82,7 +121,7 @@ export function Presets() {
       {lastReport && <ReportBanner report={lastReport.report} preset={lastReport.preset} onDismiss={() => setLastReport(null)} />}
 
       {presets === null ? (
-        <p className="text-sm text-fg-2">Loading presets…</p>
+        <p className="text-sm text-fg-2">Cargando preajustes…</p>
       ) : (
         <>
           <div className="mb-5 flex flex-wrap gap-2">
@@ -93,7 +132,7 @@ export function Presets() {
                 variant={activeCategory === c ? "ghost-active" : "ghost"}
                 onClick={() => setActiveCategory(c)}
               >
-                {c}
+                {categoryLabel(c)}
               </Button>
             ))}
           </div>
@@ -130,18 +169,18 @@ function PresetCard({
   disabled: boolean;
 }) {
   const componentBadges: string[] = [];
-  if (preset.lighting) componentBadges.push("Lighting");
-  if (preset.keymap_overrides.length > 0) componentBadges.push(`Keymap (${preset.keymap_overrides.length})`);
+  if (preset.lighting) componentBadges.push("Iluminación");
+  if (preset.keymap_overrides.length > 0) componentBadges.push(`Teclas (${preset.keymap_overrides.length})`);
   if (preset.fn_keymap_overrides.length > 0) componentBadges.push(`Fn (${preset.fn_keymap_overrides.length})`);
 
   return (
     <Card>
       <div className="flex items-start gap-3">
-        <span className="text-2xl" aria-hidden>{preset.icon}</span>
+        <span className="pt-0.5"><CategoryIcon category={preset.category} size={22} /></span>
         <div className="min-w-0 flex-1">
           <div className="mb-1 flex items-baseline gap-2">
             <h3 className="truncate text-base font-medium text-fg-0">{preset.name}</h3>
-            <Badge tone="neutral">{preset.category}</Badge>
+            <Badge tone="neutral">{categoryLabel(preset.category)}</Badge>
           </div>
           <p className="mb-3 text-sm text-fg-2">{preset.description}</p>
           <div className="mb-3 flex flex-wrap gap-1.5">
@@ -152,7 +191,7 @@ function PresetCard({
             ))}
           </div>
           <Button size="sm" variant="primary" onClick={onPick} disabled={disabled}>
-            Review &amp; apply
+            Revisar y aplicar
           </Button>
         </div>
       </div>
@@ -195,43 +234,43 @@ function ApplyModal({
       >
         <header className="border-b border-line px-5 pb-3 pt-4">
           <div className="flex items-baseline gap-2">
-            <span className="text-xl">{preset.icon}</span>
-            <h2 className="text-base font-medium text-fg-0">Apply: {preset.name}</h2>
+            <span className="self-center"><CategoryIcon category={preset.category} size={18} /></span>
+            <h2 className="text-base font-medium text-fg-0">Aplicar: {preset.name}</h2>
           </div>
           <p className="mt-1 text-xs text-fg-3">{preset.description}</p>
         </header>
 
         <div className="space-y-3 px-5 py-4">
-          <p className="text-xs text-fg-2">Pick what to apply — unchecked parts of your keyboard stay untouched.</p>
+          <p className="text-xs text-fg-2">Elija qué aplicar: las partes sin marcar del teclado no se modifican.</p>
           <Option
-            label="Lighting"
+            label="Iluminación"
             available={preset.lighting !== null}
             checked={opts.lighting}
             onToggle={(v) => setOpts({ ...opts, lighting: v })}
-            detail={preset.lighting ? `Mode ${preset.lighting.mode}, #${preset.lighting.color}, brightness ${preset.lighting.brightness}/5` : "Preset doesn't define lighting"}
+            detail={preset.lighting ? `Modo ${lightingModeLabel(preset.lighting.mode)}, #${preset.lighting.color}, brillo ${preset.lighting.brightness}/5` : "El preajuste no define iluminación"}
           />
           <Option
-            label="Base-layer key overrides"
+            label="Reasignaciones de la capa base"
             available={keymapAvailable && preset.keymap_overrides.length > 0}
             checked={opts.keymap}
             onToggle={(v) => setOpts({ ...opts, keymap: v })}
-            detail={!keymapAvailable ? "Not supported by this keyboard revision" : preset.keymap_overrides.length > 0 ? `${preset.keymap_overrides.length} slot(s) will be patched. Unchanged slots stay as they are.` : "Preset doesn't change base-layer keys"}
+            detail={!keymapAvailable ? "No compatible con esta revisión del teclado" : preset.keymap_overrides.length > 0 ? `Se modificarán ${preset.keymap_overrides.length} ranura(s). Las demás quedan como están.` : "El preajuste no cambia teclas de la capa base"}
           />
           <Option
-            label="Fn-layer key overrides"
+            label="Reasignaciones de la capa Fn"
             available={keymapAvailable && preset.fn_keymap_overrides.length > 0}
             checked={opts.fn_keymap}
             onToggle={(v) => setOpts({ ...opts, fn_keymap: v })}
-            detail={!keymapAvailable ? "Not supported by this keyboard revision" : preset.fn_keymap_overrides.length > 0 ? `${preset.fn_keymap_overrides.length} slot(s) will be patched on the Fn layer.` : "Preset doesn't change Fn-layer keys"}
+            detail={!keymapAvailable ? "No compatible con esta revisión del teclado" : preset.fn_keymap_overrides.length > 0 ? `Se modificarán ${preset.fn_keymap_overrides.length} ranura(s) de la capa Fn.` : "El preajuste no cambia teclas de la capa Fn"}
           />
         </div>
 
         <footer className="flex items-center justify-end gap-2 border-t border-line px-5 py-3">
           <Button size="sm" variant="ghost" onClick={onCancel} disabled={busy}>
-            Cancel
+            Cancelar
           </Button>
           <Button size="sm" variant="primary" onClick={() => onApply(opts)} disabled={busy || nothingPicked}>
-            {busy ? "Applying…" : "Apply"}
+            {busy ? "Aplicando…" : "Aplicar"}
           </Button>
         </footer>
       </div>
@@ -286,20 +325,20 @@ function ReportBanner({
   onDismiss: () => void;
 }) {
   const parts: string[] = [];
-  if (report.lighting_applied) parts.push("lighting applied");
-  if (report.keymap_slots_changed > 0) parts.push(`${report.keymap_slots_changed} base-layer key${report.keymap_slots_changed === 1 ? "" : "s"} remapped`);
-  if (report.fn_keymap_slots_changed > 0) parts.push(`${report.fn_keymap_slots_changed} Fn-layer key${report.fn_keymap_slots_changed === 1 ? "" : "s"} remapped`);
-  const summary = parts.length === 0 ? "Nothing applied (none of the components were selected)." : parts.join(", ") + ".";
+  if (report.lighting_applied) parts.push("iluminación aplicada");
+  if (report.keymap_slots_changed > 0) parts.push(`${report.keymap_slots_changed} ${report.keymap_slots_changed === 1 ? "tecla reasignada" : "teclas reasignadas"} en la capa base`);
+  if (report.fn_keymap_slots_changed > 0) parts.push(`${report.fn_keymap_slots_changed} ${report.fn_keymap_slots_changed === 1 ? "tecla reasignada" : "teclas reasignadas"} en la capa Fn`);
+  const summary = parts.length === 0 ? "No se aplicó nada (no se seleccionó ningún componente)." : parts.join(", ") + ".";
 
   return (
     <div className="mb-4 flex items-start gap-3 rounded-md border border-good/40 bg-good/10 px-3 py-2">
-      <span className="text-lg" aria-hidden>{preset.icon}</span>
+      <span className="pt-0.5"><CategoryIcon category={preset.category} size={16} /></span>
       <div className="min-w-0 flex-1">
-        <p className="text-sm font-medium text-fg-0">Applied: {preset.name}</p>
+        <p className="text-sm font-medium text-fg-0">Aplicado: {preset.name}</p>
         <p className="mt-0.5 text-xs text-fg-2">{summary}</p>
       </div>
-      <button onClick={onDismiss} className="shrink-0 text-fg-3 hover:text-fg-0" aria-label="Dismiss">
-        ✕
+      <button onClick={onDismiss} className="shrink-0 text-fg-3 hover:text-fg-0" aria-label="Descartar">
+        <X size={14} strokeWidth={1.8} />
       </button>
     </div>
   );

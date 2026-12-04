@@ -9,4 +9,4 @@ export const APP_AUTHOR = "wsclx";
 export const APP_HOMEPAGE = "https://github.com/wsclx/ak820pro-modder";
 
 /** Compact one-line credit shown in the sidebar footer + About dialog. */
-export const APP_CREDIT = `v${APP_VERSION} (Arch) · upstream by ${APP_AUTHOR}`;
+export const APP_CREDIT = `v${APP_VERSION} (Arch) · basado en el proyecto de ${APP_AUTHOR}`;

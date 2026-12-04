@@ -88,7 +88,7 @@ export function System() {
       const readback = await invoke<GameMode>("get_game_mode");
       setGm(readback);
       if (readback.sleep_time !== value) {
-        setErr(`Set sleep_time=${value} but keyboard reports ${readback.sleep_time}`);
+        setErr(`Se envió sleep_time=${value}, pero el teclado informa ${readback.sleep_time}`);
       }
     } catch (e) {
       setErr(formatError(e));
@@ -100,11 +100,11 @@ export function System() {
   return (
     <>
       <PageHeader
-        title="System"
-        description="Live firmware, battery, and onboard settings."
+        title="Sistema"
+        description="Firmware, batería y ajustes internos en tiempo real."
         action={
           <Button variant="primary" onClick={refresh} disabled={busy}>
-            {busy ? "Reading…" : "Refresh"}
+            {busy ? "Leyendo…" : "Actualizar"}
           </Button>
         }
       />
@@ -113,9 +113,9 @@ export function System() {
 
       <div className="grid gap-6">
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-          <Card title="Device">
+          <Card title="Dispositivo">
             {info === null ? (
-              <p className="text-sm text-fg-2">Reading…</p>
+              <p className="text-sm text-fg-2">Leyendo…</p>
             ) : (
               <KVList
                 rows={[
@@ -128,23 +128,23 @@ export function System() {
                     value: <Mono>{hex4(info.vid)}:{hex4(info.pid)}</Mono>,
                   },
                   {
-                    label: "Battery",
+                    label: "Batería",
                     value: <BatteryBar level={info.battery_level} charging={info.charge_status === 1} />,
                   },
                   {
-                    label: "Profile",
-                    value: <Badge tone="accent">slot {info.current_profile}</Badge>,
+                    label: "Perfil",
+                    value: <Badge tone="accent">ranura {info.current_profile}</Badge>,
                   },
                   {
-                    label: "Macro space",
+                    label: "Espacio para macros",
                     value: <Mono>{formatInt(info.macro_space_size)} bytes</Mono>,
                   },
                   {
-                    label: "TFT capacity",
-                    value: <Mono>{info.tft_max_frames} frames</Mono>,
+                    label: "Capacidad TFT",
+                    value: <Mono>{info.tft_max_frames} fotogramas</Mono>,
                   },
                   {
-                    label: "Frame version",
+                    label: "Versión de fotogramas",
                     value: <Mono>{info.frame_version}</Mono>,
                   },
                 ]}
@@ -152,15 +152,15 @@ export function System() {
             )}
           </Card>
 
-          <Card title="Sleep timer">
+          <Card title="Temporizador de suspensión">
             {gm === null ? (
-              <p className="text-sm text-fg-2">Reading…</p>
+              <p className="text-sm text-fg-2">Leyendo…</p>
             ) : (
               <>
                 <p className="mb-4 text-sm text-fg-2">
-                  Current:{" "}
+                  Actual:{" "}
                   <span className="font-mono text-fg-0">
-                    {presets.find((p) => p.value === gm.sleep_time)?.label ?? `value ${gm.sleep_time}`}
+                    {presets.find((p) => p.value === gm.sleep_time)?.label ?? `valor ${gm.sleep_time}`}
                   </span>
                 </p>
                 <div className="flex flex-wrap gap-2">
@@ -177,7 +177,7 @@ export function System() {
                   ))}
                 </div>
                 <p className="mt-4 border-t border-line/60 pt-3 text-xs text-fg-3">
-                  After a write the keyboard's value is read back to confirm — UI updates only after the round-trip succeeds.
+                  Tras cada escritura se vuelve a leer el valor del teclado para confirmarlo; la interfaz solo se actualiza cuando la lectura se completa.
                 </p>
               </>
             )}
@@ -185,18 +185,18 @@ export function System() {
         </div>
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-          <Card title="Other settings">
+          <Card title="Otros ajustes">
             {gm === null ? (
-              <p className="text-sm text-fg-2">Reading…</p>
+              <p className="text-sm text-fg-2">Leyendo…</p>
             ) : (
               <KVList
                 rows={[
-                  { label: "Key delay", value: <Mono>{gm.key_delay}</Mono> },
-                  { label: "Report rate", value: <Mono>{gm.report_rate}</Mono> },
-                  { label: "TFT display time", value: <Mono>{gm.tft_display_time}</Mono> },
-                  { label: "Stability mode", value: <Mono>{gm.stability_mode}</Mono> },
-                  { label: "Auto calibration", value: <Mono>{gm.auto_calibration}</Mono> },
-                  { label: "Single-key wakeup", value: <Mono>{gm.single_key_wakeup}</Mono> },
+                  { label: "Retardo de teclas", value: <Mono>{gm.key_delay}</Mono> },
+                  { label: "Frecuencia de sondeo", value: <Mono>{gm.report_rate}</Mono> },
+                  { label: "Tiempo de pantalla TFT", value: <Mono>{gm.tft_display_time}</Mono> },
+                  { label: "Modo de estabilidad", value: <Mono>{gm.stability_mode}</Mono> },
+                  { label: "Calibración automática", value: <Mono>{gm.auto_calibration}</Mono> },
+                  { label: "Activación con una tecla", value: <Mono>{gm.single_key_wakeup}</Mono> },
                 ]}
               />
             )}

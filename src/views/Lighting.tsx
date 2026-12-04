@@ -10,13 +10,53 @@ import { formatError } from "../errors";
 const ALL_DIRECTIONS: Direction[] = ["left", "down", "up", "right"];
 const APPLY_DEBOUNCE_MS = 80;
 
+/** Spanish display names for the lighting-mode identifiers sent by Rust. */
+const MODE_LABELS: Record<string, string> = {
+  off: "Apagado",
+  static: "Estático",
+  "single-on": "Encender al pulsar",
+  "single-off": "Apagar al pulsar",
+  glittering: "Destellos",
+  falling: "Caída",
+  colourful: "Multicolor",
+  breath: "Respiración",
+  spectrum: "Espectro",
+  outward: "Expansión",
+  scrolling: "Desplazamiento",
+  rolling: "Rodante",
+  rotating: "Rotación",
+  explode: "Explosión",
+  launch: "Lanzamiento",
+  ripples: "Ondas",
+  flowing: "Flujo",
+  pulsating: "Pulsante",
+  tilt: "Inclinación",
+  shuttle: "Vaivén",
+  custom: "Personalizado",
+};
+
+export function lightingModeLabel(name: string): string {
+  return MODE_LABELS[name] ?? name;
+}
+
+const DIRECTION_LABELS: Record<Direction, string> = {
+  left: "izquierda",
+  down: "abajo",
+  up: "arriba",
+  right: "derecha",
+};
+
+function directionLabel(d: string): string {
+  return DIRECTION_LABELS[d as Direction] ?? d;
+}
+
 export function Lighting() {
   const caps = useCapabilities();
   const legacy = caps?.protocol === "legacy_feature";
   const [modes, setModes] = useState<LightingModeInfo[] | null>(null);
   const [cfg, setCfg] = useState<LightingConfig>({
     mode: "static",
-    color: "7C5CFF",
+    color: "1793D1",
     secondary: null,
     color_mode: 0,
     effect_mode_type: 0,
@@ -91,7 +131,7 @@ export function Lighting() {
   }
 
   if (modes === null) {
-    return <p className="text-sm text-fg-2">Loading lighting modes…</p>;
+    return <p className="text-sm text-fg-2">Cargando modos de iluminación…</p>;
   }
 
   const hasSecondary = cfg.secondary !== null && cfg.secondary !== undefined;
@@ -100,24 +140,24 @@ export function Lighting() {
   return (
     <>
       <PageHeader
-        title="Lighting"
+        title="Iluminación"
         description={
           isCustomMode
-            ? "Per-key custom RGB — click any key on the layout below to paint it."
+            ? "RGB personalizado por tecla: haga clic en cualquier tecla de la distribución inferior para pintarla."
             : legacy
-              ? "Pick an effect and press Apply. This keyboard saves every change to its memory, so nothing is sent while you adjust."
-              : "Per-keyboard global effects. Changes apply immediately when auto-apply is on."
+              ? "Elija un efecto y pulse Aplicar. Este teclado guarda cada cambio en su memoria, así que no se envía nada mientras realiza ajustes."
+              : "Efectos globales del teclado. Con la aplicación automática activada, los cambios se aplican al instante."
         }
         action={
           isCustomMode ? null : (
             <div className="flex items-center gap-4">
               {!legacy && (
                 <Toggle checked={autoApply} onChange={setAutoApply}>
-                  Auto-apply
+                  Aplicar automáticamente
                 </Toggle>
               )}
               <Button variant="primary" onClick={() => void applyNow(cfg)} disabled={busy}>
-                {busy ? "Sending…" : "Apply"}
+                {busy ? "Enviando…" : "Aplicar"}
               </Button>
             </div>
           )
@@ -125,15 +165,15 @@ export function Lighting() {
       />
 
       <ErrorBanner>{err}</ErrorBanner>
-      {legacy && <p className="mb-5 text-sm text-fg-2">This revision supports the built-in effects and per-key painting (custom, ANSI layout).</p>}
+      {legacy && <p className="mb-5 text-sm text-fg-2">Esta revisión admite los efectos integrados y la pintura por tecla (Personalizado, distribución ANSI).</p>}
 
       <div className="grid gap-6">
         <div className="grid gap-6">
         <Card
-          title="Mode"
+          title="Modo"
           action={
             lastApplied ? (
-              <span className="text-xs text-fg-3">last applied {lastApplied}</span>
+              <span className="text-xs text-fg-3">última aplicación: {lastApplied}</span>
             ) : null
           }
         >
@@ -146,9 +186,9 @@ export function Lighting() {
                   variant={isActive ? "ghost-active" : "ghost"}
                   size="sm"
                   onClick={() => update("mode", m.name)}
-                  title={m.supports_direction ? `directions: ${m.directions.join(", ")}` : "direction ignored"}
+                  title={m.supports_direction ? `direcciones: ${m.directions.map(directionLabel).join(", ")}` : "sin dirección"}
                 >
-                  {m.name}
+                  {lightingModeLabel(m.name)}
                 </Button>
               );
             })}
@@ -178,7 +218,7 @@ export function Lighting() {
                 placeholder="FFFFFF"
                 className="w-28 font-mono uppercase"
               />
-              <Badge tone="neutral">primary</Badge>
+              <Badge tone="neutral">principal</Badge>
             </div>
 
             {!legacy && <div className="mt-5 border-t border-line/60 pt-4">
@@ -186,7 +226,7 @@ export function Lighting() {
                 checked={hasSecondary}
                 onChange={(v) => update("secondary", v ? "000000" : null)}
               >
-                Secondary color (dual-tone modes)
+                Color secundario (modos bicolor)
               </Toggle>
               {hasSecondary && (
                 <div className="mt-3 flex items-center gap-3">
@@ -206,17 +246,17 @@ export function Lighting() {
                     placeholder="000000"
                     className="w-28 font-mono uppercase"
                   />
-                  <Badge tone="neutral">secondary</Badge>
+                  <Badge tone="neutral">secundario</Badge>
                 </div>
               )}
             </div>}
           </Card>
 
           <Card
-            title="Direction"
+            title="Dirección"
             action={
               !currentMode?.supports_direction && (
-                <span className="text-xs text-fg-3">ignored for this mode</span>
+                <span className="text-xs text-fg-3">no se usa en este modo</span>
               )
             }
           >
@@ -232,7 +272,7 @@ export function Lighting() {
                     onClick={() => update("direction", d)}
                     disabled={!supported}
                   >
-                    {d}
+                    {DIRECTION_LABELS[d]}
                   </Button>
                 );
               })}
@@ -240,7 +280,7 @@ export function Lighting() {
 
             <div className="mt-5 border-t border-line/60 pt-4">
               <p className="mb-2 text-xs uppercase tracking-wider text-fg-2">
-                colorMode <span className="ml-1 normal-case text-fg-3">(0 = mono, &gt;0 cycles per mode)</span>
+                colorMode <span className="ml-1 normal-case text-fg-3">(0 = un color, &gt;0 alterna según el modo)</span>
               </p>
               <input
                 type="number"
@@ -256,10 +296,10 @@ export function Lighting() {
           </Card>
         </div>
 
-        <Card title="Levels">
+        <Card title="Niveles">
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
-            <Slider label="Brightness" value={cfg.brightness} max={5} onChange={(v) => update("brightness", v)} />
-            <Slider label="Speed" value={cfg.speed} max={5} onChange={(v) => update("speed", v)} />
+            <Slider label="Brillo" value={cfg.brightness} max={5} onChange={(v) => update("brightness", v)} />
+            <Slider label="Velocidad" value={cfg.speed} max={5} onChange={(v) => update("speed", v)} />
           </div>
         </Card>
         </>

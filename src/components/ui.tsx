@@ -1,4 +1,5 @@
 import type { PropsWithChildren, ReactNode } from "react";
+import { Zap } from "lucide-react";
 
 // ---------------------------------------------------------------------------
 // Card — elevated surface with rim-light, used for every block of content.
@@ -19,7 +20,7 @@ export function Card({
   return (
     <section
       className={
-        "relative rounded-lg border border-line bg-surface-elevated/85 shadow-card " +
+        "ui-card relative rounded-lg border border-line bg-surface-elevated shadow-card " +
         className
       }
     >
@@ -28,7 +29,7 @@ export function Card({
           <div>
             {kicker && <p className="kicker mb-1">{kicker}</p>}
             {title && (
-              <h2 className="text-base font-medium tracking-tight text-fg-0">{title}</h2>
+              <h2 className="ui-card-title text-base font-medium text-fg-0">{title}</h2>
             )}
           </div>
           {action && <div className="shrink-0">{action}</div>}
@@ -51,13 +52,12 @@ const BTN_BASE =
 
 const BTN_VARIANTS: Record<BtnVariant, string> = {
   primary:
-    "bg-accent-500 text-white border border-accent-400 hover:bg-accent-400 hover:border-accent-300 " +
-    "shadow-[0_1px_0_rgba(255,255,255,0.08)_inset,0_8px_24px_-8px_rgba(124,92,255,0.55)] " +
+    "ui-btn-primary bg-accent-500 text-accent-fg border border-accent-500 hover:bg-accent-400 hover:border-accent-400 " +
     "active:shadow-press",
   ghost:
     "border border-line bg-surface-elevated/40 text-fg-1 hover:text-fg-0 hover:bg-surface-raised hover:border-line-strong",
   "ghost-active":
-    "border border-accent-500/60 bg-accent-glow text-fg-0 shadow-[0_0_0_1px_rgba(124,92,255,0.15)] hover:bg-accent-500/15",
+    "border border-accent-500/70 bg-accent-glow text-fg-0 hover:bg-accent-500/20",
   subtle:
     "text-fg-1 hover:text-fg-0 hover:bg-surface-raised",
   danger:
@@ -66,8 +66,8 @@ const BTN_VARIANTS: Record<BtnVariant, string> = {
 
 const BTN_SIZES = {
   sm: "h-7 px-2.5 rounded-sm text-xs",
-  md: "h-9 px-3.5 rounded-[8px] text-sm",
-  lg: "h-10 px-4 rounded-[8px] text-sm",
+  md: "h-9 px-3.5 rounded text-sm",
+  lg: "h-10 px-4 rounded text-sm",
 };
 
 export function Button({
@@ -146,7 +146,7 @@ export function Badge({
   return (
     <span
       className={
-        `inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-2xs font-medium ${BADGE_TONES[tone]} ${className}`
+        `inline-flex items-center gap-1.5 rounded-sm border px-2 py-0.5 text-2xs font-medium ${BADGE_TONES[tone]} ${className}`
       }
     >
       {children}
@@ -184,7 +184,7 @@ export function Toggle({
       >
         <span
           className={[
-            "block h-3.5 w-3.5 transform rounded-full bg-white shadow-[0_2px_4px_rgba(0,0,0,0.35)] transition-transform duration-150 ease-spring",
+            "block h-3.5 w-3.5 transform rounded-full bg-fg-0 transition-transform duration-150 ease-out",
             checked ? "translate-x-[18px]" : "translate-x-0.5",
           ].join(" ")}
         />
@@ -226,7 +226,7 @@ export function Slider({
       <div className="mb-2 flex items-center justify-between">
         <span className="kicker">{label}</span>
         <span className="font-mono tabular text-sm text-fg-0">
-          {value} <span className="text-fg-3">/ {max}</span>
+          <span className="ui-readout">{value}</span> <span className="text-fg-3">/ {max}</span>
         </span>
       </div>
       <input
@@ -271,30 +271,16 @@ export function BatteryBar({
   compact?: boolean;
 }) {
   const pct = Math.max(0, Math.min(100, level));
-  const tone = charging
-    ? "from-accent-400 to-accent-500"
-    : pct < 20
-      ? "from-bad to-bad"
-      : pct < 50
-        ? "from-warn to-warn"
-        : "from-good to-good";
+  const tone = charging ? "bg-accent-500" : pct < 20 ? "bg-bad" : pct < 50 ? "bg-warn" : "bg-good";
   return (
     <div className={"flex items-center " + (compact ? "gap-2" : "gap-2.5")}>
-      <div
-        className={
-          "relative overflow-hidden rounded-full border border-line bg-surface-base " +
-          (compact ? "h-1.5 w-20" : "h-2 w-28")
-        }
-      >
-        <div
-          className={`h-full bg-gradient-to-r ${tone} transition-all duration-300 ease-out`}
-          style={{ width: `${pct}%` }}
-        />
+      <div className={"ui-meter relative " + (compact ? "h-1.5 w-20" : "h-2 w-28")}>
+        <span className={`${tone} transition-[width] duration-300 ease-out`} style={{ width: `${pct}%` }} />
       </div>
       {showLabel && (
-        <span className="font-mono tabular text-2xs text-fg-1">
-          {pct}%
-          {charging && <span className="ml-1 text-accent-300">⚡</span>}
+        <span className="inline-flex items-center font-mono tabular text-2xs text-fg-1">
+          <span className="ui-readout">{pct}</span>%
+          {charging && <Zap size={11} strokeWidth={1.8} className="ml-1 text-accent-300" aria-label="Cargando" />}
         </span>
       )}
     </div>
@@ -322,7 +308,7 @@ export function formatInt(n: number): string {
 
 /** Pretty-print the keyboard's reported product name. */
 export function prettyProduct(name: string | null | undefined): string {
-  if (!name) return "Unknown device";
+  if (!name) return "Dispositivo desconocido";
   // The device reports just "AK820" even for the Pro model.
   if (name.trim() === "AK820") return "AK820 Pro";
   return name;

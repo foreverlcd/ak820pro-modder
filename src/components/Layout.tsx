@@ -1,29 +1,15 @@
-import { useEffect, useState, type PropsWithChildren, type ReactNode } from "react";
+import type { PropsWithChildren, ReactNode } from "react";
 import { BatteryBar, prettyProduct } from "./ui";
 import { APP_CREDIT, APP_HOMEPAGE } from "../version";
 import { LAYOUTS } from "../data/layouts";
 import { useLayout } from "../data/layouts/use-layout";
 import type { LayoutId } from "../data/layouts";
-import { Moon, Sun } from "lucide-react";
-import { getTheme, toggleTheme, type Theme } from "../theme";
 
 export interface NavItem<T extends string> {
   id: T;
   label: string;
   icon: ReactNode;
   comingSoon?: boolean;
-}
-
-/** Subscribe to the active theme. Re-renders when `themechange` fires from
- *  `theme.ts::setTheme()` — both manual toggle and system-pref change drive it. */
-function useTheme(): Theme {
-  const [theme, set] = useState<Theme>(getTheme());
-  useEffect(() => {
-    const onChange = (e: Event) => set((e as CustomEvent<Theme>).detail);
-    window.addEventListener("themechange", onChange);
-    return () => window.removeEventListener("themechange", onChange);
-  }, []);
-  return theme;
 }
 
 export function Layout<T extends string>({
@@ -43,18 +29,19 @@ export function Layout<T extends string>({
   nav: readonly NavItem<T>[];
   active: T;
   onSelect: (id: T) => void;
-  connection?: { connected: boolean; product?: string | null };
+  /** `receiverOnly`: only the 2.4 GHz receiver is attached (clock works,
+   *  nothing else does). */
+  connection?: { connected: boolean; product?: string | null; receiverOnly?: boolean };
   battery?: { level: number; charging: boolean };
   onReconnect?: () => void;
   /** Lets a view (e.g. Keymap) opt out of the standard ≤960 px content cap. */
   wide?: boolean;
 }>) {
-  const theme = useTheme();
   const { layoutId, layout, setLayoutId } = useLayout();
   return (
     <div className="flex h-screen w-screen overflow-hidden">
       {/* Sidebar */}
-      <aside className="flex w-60 shrink-0 flex-col border-r border-line bg-surface-surface/80">
+      <aside className="flex w-60 shrink-0 flex-col border-r border-line bg-surface-surface">
         {/* Brand */}
         <div className="px-5 pt-5 pb-4">
           <div className="flex items-center gap-2.5">
@@ -76,30 +63,27 @@ export function Layout<T extends string>({
                   <button
                     onClick={() => !item.comingSoon && onSelect(item.id)}
                     disabled={item.comingSoon}
+                    aria-current={isActive ? "page" : undefined}
                     className={[
-                      "group relative flex w-full items-center gap-3 rounded-md px-3 py-2 text-left text-sm transition-all duration-150 ease-out",
+                      "ui-nav-item group relative flex w-full items-center gap-3 rounded px-3 py-2 text-left text-sm transition-colors duration-100",
                       isActive
-                        ? "bg-surface-raised text-fg-0"
-                        : "text-fg-2 hover:bg-surface-elevated/60 hover:text-fg-0",
+                        ? "text-fg-0"
+                        : "text-fg-2 hover:bg-surface-raised/70 hover:text-fg-0",
                       item.comingSoon ? "cursor-not-allowed opacity-40 hover:bg-transparent hover:text-fg-2" : "",
                     ].join(" ")}
                   >
-                    {/* Active rail */}
-                    {isActive && (
-                      <span className="absolute left-0 top-1.5 bottom-1.5 w-0.5 rounded-r-full bg-accent-500" />
-                    )}
                     <span
                       className={[
                         "flex h-4 w-4 items-center justify-center",
-                        isActive ? "text-accent-300" : "text-fg-3 group-hover:text-fg-1",
+                        isActive ? "text-accent-400" : "text-fg-3 group-hover:text-fg-1",
                       ].join(" ")}
                     >
                       {item.icon}
                     </span>
-                    <span className="flex-1">{item.label}</span>
+                    <span className="ui-nav-label flex-1">{item.label}</span>
                     {item.comingSoon && (
                       <span className="rounded-sm bg-surface-base px-1.5 py-0.5 text-[9px] uppercase tracking-wider text-fg-3">
-                        soon
+                        pronto
                       </span>
                     )}
                   </button>
@@ -113,19 +97,21 @@ export function Layout<T extends string>({
         <footer className="border-t border-line px-4 py-3.5">
           <div className="mb-2 flex items-center justify-between gap-2">
             <div className="flex min-w-0 items-center gap-2">
-              <StatusDot connected={!!connection?.connected} />
+              <StatusDot state={connection?.connected ? "on" : connection?.receiverOnly ? "warn" : "off"} />
               <span className="truncate text-xs text-fg-1">
                 {connection?.connected
                   ? prettyProduct(connection.product)
-                  : "Disconnected"}
+                  : connection?.receiverOnly
+                    ? "Receptor 2.4G (solo hora)"
+                    : "Desconectado"}
               </span>
             </div>
             {!connection?.connected && onReconnect && (
               <button
                 onClick={onReconnect}
-                className="rounded-sm border border-line bg-surface-elevated/40 px-1.5 py-0.5 text-2xs font-medium text-fg-1 transition hover:border-accent-500/60 hover:bg-accent-glow hover:text-fg-0"
+                className="rounded-sm border border-line bg-surface-elevated px-1.5 py-0.5 text-2xs font-medium text-fg-1 transition hover:border-accent-500/60 hover:bg-accent-glow hover:text-fg-0"
               >
-                Reconnect
+                Reconectar
               </button>
             )}
           </div>
@@ -137,27 +123,17 @@ export function Layout<T extends string>({
                 never launches a browser. The upstream URL is in File → About. */}
             <span
               className="select-text text-[10px] leading-tight text-fg-3"
-              title={`Upstream project: ${APP_HOMEPAGE}`}
+              title={`Proyecto original: ${APP_HOMEPAGE}`}
             >
               {APP_CREDIT}
             </span>
             <div className="flex items-center gap-1.5">
-              <button
-                onClick={toggleTheme}
-                className="flex h-6 w-6 items-center justify-center rounded-sm border border-line bg-surface-base text-fg-2 transition hover:border-accent-500/60 hover:bg-accent-glow hover:text-fg-0"
-                title={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}
-                aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}
-              >
-                {theme === "dark"
-                  ? <Sun size={12} strokeWidth={1.8} />
-                  : <Moon size={12} strokeWidth={1.8} />}
-              </button>
               <select
                 value={layoutId}
                 onChange={(e) => setLayoutId(e.target.value as LayoutId)}
-                title={`Active physical layout: ${layout.displayName}. ${layout.description}`}
+                title={`Distribución física activa: ${layout.displayName}. ${layout.description}`}
                 className="appearance-none rounded-sm border border-line bg-surface-base px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-wider text-fg-3 hover:border-accent-500/60 hover:text-fg-0 focus:outline-none focus:ring-1 focus:ring-accent-500/60"
-                aria-label="Active keyboard layout"
+                aria-label="Distribución del teclado"
               >
                 {Object.entries(LAYOUTS).map(([id, l]) =>
                   l ? (
@@ -204,7 +180,7 @@ export function PageHeader({
     <header className="mb-8 flex items-end justify-between gap-6">
       <div>
         {kicker && <p className="kicker mb-2">{kicker}</p>}
-        <h1 className="text-3xl font-semibold tracking-tight text-fg-0">{title}</h1>
+        <h1 className="ui-page-title text-3xl font-semibold text-fg-0">{title}</h1>
         {description && (
           <p className="mt-2 max-w-prose text-sm text-fg-2">{description}</p>
         )}
@@ -218,35 +194,23 @@ export function PageHeader({
 
 function Logo() {
   return (
-    <span className="relative flex h-8 w-8 items-center justify-center rounded-md bg-gradient-to-br from-accent-500 to-accent-700 shadow-[0_4px_12px_-2px_rgba(124,92,255,0.5)]">
+    <span className="flex h-8 w-8 items-center justify-center rounded bg-accent-500 text-accent-fg">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden>
         <path
           d="M5 8h14v8H5z M3 12h2 M19 12h2 M9 6v-2 M15 6v-2 M9 20v-2 M15 20v-2"
-          stroke="white"
+          stroke="currentColor"
           strokeWidth="1.5"
           strokeLinecap="round"
           strokeLinejoin="round"
         />
-        <rect x="7.5" y="10.5" width="3" height="3" fill="white" />
+        <rect x="7.5" y="10.5" width="3" height="3" fill="currentColor" />
       </svg>
     </span>
   );
 }
 
-function StatusDot({ connected }: { connected: boolean }) {
-  return (
-    <span className="relative flex h-2 w-2 items-center justify-center">
-      <span
-        className={[
-          "absolute inset-0 rounded-full",
-          connected ? "bg-good shadow-[0_0_10px_rgba(61,213,137,0.7)]" : "bg-fg-4",
-        ].join(" ")}
-      />
-      {connected && (
-        <span className="absolute inset-0 animate-ping rounded-full bg-good opacity-25" />
-      )}
-    </span>
-  );
+function StatusDot({ state }: { state: "on" | "warn" | "off" }) {
+  return <span className="ui-led shrink-0" data-state={state} aria-hidden />;
 }
 
 // ----- icons (Lucide re-export so views import from one place) ------------
@@ -259,6 +223,7 @@ export {
   Zap as Macro,
   Monitor as Screen,
   Layers as Preset,
+  SlidersHorizontal as AppSettingsIcon,
   RefreshCw,
   Check,
   AlertCircle,

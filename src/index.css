@@ -3,70 +3,187 @@
 @tailwind utilities;
 
 /* ===========================================================================
- *  Theme tokens — exposed as RGB-triplet CSS variables so Tailwind v3 can
- *  consume them via `rgb(var(--…) / <alpha-value>)`. Dark is the default;
- *  the `:root[data-theme="light"]` block overrides every variable for the
- *  light theme. The theme is toggled by writing `data-theme="light"|"dark"`
- *  on `<html>` from `src/theme.ts`.
+ *  Themes — every token the components use, per theme. `src/theme.ts` sets
+ *  `<html data-theme="plasma|panel|ambar">`; Tailwind utilities read the
+ *  variables (tailwind.config.ts), so components never fork per theme.
+ *  Colours are RGB triplets for `rgb(var(--x) / <alpha>)`.
  *
- *  All foreground steps pass WCAG AA contrast against their surface
- *  (verified for both themes — see comments next to each value).
+ *  The `ui-*` classes at the end are hooks a theme may decorate (readouts,
+ *  meters, LEDs, card titles); they never change structure or behaviour.
  * ========================================================================= */
 
-:root, :root[data-theme="dark"] {
-  /* surface elevation 0–4 */
-  --surface-base:     11  12  16;  /* #0b0c10 — window background */
-  --surface-surface:  17  19  26;  /* #11131a — sidebar */
-  --surface-elevated: 23  26  35;  /* #171a23 — cards */
-  --surface-raised:   29  33  44;  /* #1d212c — hover */
-  --surface-overlay:  37  42  54;  /* #252a36 — popovers */
-
-  /* foreground (against surface-base) */
-  --fg-0:  243 245 251;  /* #f3f5fb  14.9 : 1  AAA */
-  --fg-1:  212 216 227;  /* #d4d8e3  10.4 : 1  AAA */
-  --fg-2:  171 177 194;  /* #abb1c2   6.7 : 1  AA  */
-  --fg-3:  142 149 167;  /* #8e95a7   4.7 : 1  AA  */
-  --fg-4:   90  96 118;  /* #5a6076   2.8 : 1  disabled */
-
-  /* hairlines */
-  --line-subtle:   35  40  56;
-  --line-default:  48  54  82;
-  --line-strong:   68  75 102;
-
-  /* accent ramp — single hex for the brand, alpha variants in components */
-  --accent-glow:        124 92 255 / 0.16;
-  --accent-ring:        124 92 255 / 0.42;
-
-  /* page-background gradients (subtle lilac wash) */
-  --glow-tl: rgba(124, 92, 255, 0.06);
-  --glow-br: rgba(80, 60, 200, 0.05);
+@font-face {
+  font-family: "DSEG7 Classic";
+  src: url("./assets/fonts/DSEG7Classic-Bold.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: "DSEG14 Classic";
+  src: url("./assets/fonts/DSEG14Classic-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
 }
 
-:root[data-theme="light"] {
-  --surface-base:     250 251 253;  /* #fafbfd — window background (warm white) */
-  --surface-surface:  245 246 250;  /* #f5f6fa — sidebar */
-  --surface-elevated: 255 255 255;  /* #ffffff — cards */
-  --surface-raised:   239 241 247;  /* #eff1f7 — hover */
-  --surface-overlay:  232 235 244;  /* #e8ebf4 — popovers */
+/* --- Plasma: KDE Breeze Dark, Arch blue accent (default) ---------------- */
+:root,
+:root[data-theme="plasma"] {
+  color-scheme: dark;
+  --surface-base:     32  35  38;   /* Breeze Dark window   #202326 */
+  --surface-surface:  27  30  32;   /* sidebar              #1b1e20 */
+  --surface-elevated: 39  42  46;   /* frames               #272a2e */
+  --surface-raised:   49  54  59;   /* hover / selected     #31363b */
+  --surface-overlay:  49  54  59;
 
-  /* foreground reversed — dark text on light background */
-  --fg-0:   18  21  30;   /* #12151e  15.0 : 1  AAA */
-  --fg-1:   54  60  80;   /* #363c50  10.6 : 1  AAA */
-  --fg-2:   88  96 118;   /* #586076   6.8 : 1  AA  */
-  --fg-3:  115 124 148;   /* #737c94   4.5 : 1  AA  */
-  --fg-4:  159 167 184;   /* #9fa7b8   2.6 : 1  disabled */
+  --fg-0: 252 252 252;  /* #fcfcfc  text           15.8:1 */
+  --fg-1: 222 224 226;
+  --fg-2: 189 195 199;  /* #bdc3c7                   9.6:1 */
+  --fg-3: 161 169 177;  /* #a1a9b1  inactive text    6.9:1 */
+  --fg-4: 110 116 122;  /* disabled */
 
-  /* hairlines — slightly darker than the surface so they actually show */
-  --line-subtle:  220 224 234;
-  --line-default: 200 207 222;
-  --line-strong:  171 181 203;
+  --line-subtle:  52  56  61;
+  --line-default: 66  71  77;
+  --line-strong:  92  98 105;
 
-  --accent-glow:  124 92 255 / 0.13;
-  --accent-ring:  124 92 255 / 0.36;
+  /* Arch blue #1793D1 */
+  --accent-50:  232 244 250;
+  --accent-100: 203 231 245;
+  --accent-200: 150 205 234;
+  --accent-300:  98 182 226;
+  --accent-400:  58 164 218;
+  --accent-500:  23 147 209;
+  --accent-600:  19 126 180;
+  --accent-700:  16 104 148;
+  --accent-800:  13  81 116;
+  --accent-900:   9  56  80;
+  --accent-fg:  255 255 255;
 
-  /* On a near-white background the lilac wash is heavier — bring it down */
-  --glow-tl: rgba(124, 92, 255, 0.04);
-  --glow-br: rgba(80, 60, 200, 0.03);
+  --good:  39 174  96;   /* Breeze positive */
+  --warn: 246 116   0;   /* Breeze neutral  */
+  --bad:  218  68  83;   /* Breeze negative */
+
+  --radius-sm: 3px;
+  --radius:    4px;
+  --radius-md: 4px;
+  --radius-lg: 5px;
+
+  --shadow-card: none;
+  --shadow-raised: 0 2px 6px rgb(0 0 0 / 0.35);
+
+  --font-sans: "Noto Sans", system-ui, "Segoe UI", sans-serif;
+  --font-mono: "Hack", "Noto Sans Mono", "DejaVu Sans Mono", ui-monospace, monospace;
+  --font-display: var(--font-sans);
+  --font-readout: var(--font-mono);
+  --title-size: 22px;
+  --title-tracking: 0;
+  --body-texture: none;
+}
+
+/* --- Panel: matte instrument panel, digital readouts, LEDs -------------- */
+:root[data-theme="panel"] {
+  color-scheme: dark;
+  --surface-base:     10  10  10;
+  --surface-surface:  14  14  14;
+  --surface-elevated: 18  18  18;
+  --surface-raised:   28  28  28;
+  --surface-overlay:  34  34  34;
+
+  --fg-0: 236 236 230;
+  --fg-1: 206 206 200;
+  --fg-2: 162 162 156;
+  --fg-3: 128 128 122;   /* 5.0:1 on #0a0a0a */
+  --fg-4:  78  78  75;
+
+  --line-subtle:  30  30  30;
+  --line-default: 44  44  44;
+  --line-strong:  70  70  70;
+
+  /* LED green */
+  --accent-50:  230 250 235;
+  --accent-100: 196 242 207;
+  --accent-200: 150 230 168;
+  --accent-300: 112 222 136;
+  --accent-400:  88 215 114;
+  --accent-500:  70 209  96;
+  --accent-600:  52 170  76;
+  --accent-700:  40 132  59;
+  --accent-800:  29  95  43;
+  --accent-900:  19  60  28;
+  --accent-fg:   8  14  9;
+
+  --good:  70 209  96;
+  --warn: 255 176   0;
+  --bad:  255  72  58;
+
+  --radius-sm: 1px;
+  --radius:    2px;
+  --radius-md: 2px;
+  --radius-lg: 2px;
+
+  --shadow-card: inset 0 1px 0 rgb(255 255 255 / 0.03);
+  --shadow-raised: 0 2px 8px rgb(0 0 0 / 0.6);
+
+  --font-sans: "Noto Sans", system-ui, sans-serif;
+  --font-mono: "Noto Sans Mono", "DejaVu Sans Mono", ui-monospace, monospace;
+  --font-display: var(--font-mono);
+  --font-readout: "DSEG7 Classic", var(--font-mono);
+  --title-size: 20px;
+  --title-tracking: 0.12em;
+  --body-texture: none;
+}
+
+/* --- Ámbar: warm greys, amber accent, square corners -------------------- */
+:root[data-theme="ambar"] {
+  color-scheme: dark;
+  --surface-base:     21  18  16;   /* #151210 */
+  --surface-surface:  26  22  19;
+  --surface-elevated: 32  27  23;
+  --surface-raised:   44  38  32;
+  --surface-overlay:  52  45  38;
+
+  --fg-0: 244 236 227;
+  --fg-1: 222 211 198;
+  --fg-2: 186 173 158;
+  --fg-3: 152 139 125;   /* 5.6:1 on #151210 */
+  --fg-4:  98  88  78;
+
+  --line-subtle:  44  37  32;
+  --line-default: 61  52  44;
+  --line-strong:  90  77  65;
+
+  /* Amber / orange #F58C14 */
+  --accent-50:  254 243 229;
+  --accent-100: 253 225 191;
+  --accent-200: 251 200 140;
+  --accent-300: 249 176  90;
+  --accent-400: 247 158  52;
+  --accent-500: 245 140  20;
+  --accent-600: 214 117  10;
+  --accent-700: 173  92   8;
+  --accent-800: 130  68   8;
+  --accent-900:  87  45   6;
+  --accent-fg:   26  17   8;
+
+  --good: 140 192  84;
+  --warn: 240 196  64;
+  --bad:  232  84  62;
+
+  --radius-sm: 1px;
+  --radius:    2px;
+  --radius-md: 2px;
+  --radius-lg: 3px;
+
+  --shadow-card: 0 1px 0 rgb(0 0 0 / 0.45);
+  --shadow-raised: 0 3px 10px rgb(0 0 0 / 0.55);
+
+  --font-sans: "Noto Sans", system-ui, sans-serif;
+  --font-mono: "Noto Sans Mono", "DejaVu Sans Mono", ui-monospace, monospace;
+  --font-display: var(--font-sans);
+  --font-readout: var(--font-mono);
+  --title-size: 26px;
+  --title-tracking: 0.02em;
+  /* Fine diagonal hairlines, barely visible: brushed-plastic texture. */
+  --body-texture: repeating-linear-gradient(135deg, rgb(255 255 255 / 0.014) 0 1px, transparent 1px 5px);
 }
 
 @layer base {
@@ -77,29 +194,23 @@
 
   body {
     background-color: rgb(var(--surface-base));
-    background-image:
-      radial-gradient(120% 80% at 0% 0%, var(--glow-tl), transparent 50%),
-      radial-gradient(100% 60% at 100% 100%, var(--glow-br), transparent 45%);
-    background-attachment: fixed;
+    background-image: var(--body-texture);
     color: rgb(var(--fg-0));
-    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
-    font-feature-settings: "ss01";
+    font-family: var(--font-sans);
+    font-size: 14px;
     -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
   }
 
-  /* Tabular numerals for hex / metrics. */
   .font-mono, code, kbd, pre, samp {
     font-variant-numeric: tabular-nums;
   }
 
   /* Focus visibility — keyboard only, not mouse. */
   button:focus, [role="button"]:focus { outline: none; }
-  button:focus-visible, [role="button"]:focus-visible {
-    outline: 2px solid #7c5cff;
+  button:focus-visible, [role="button"]:focus-visible, select:focus-visible {
+    outline: 2px solid rgb(var(--accent-500));
     outline-offset: 2px;
-    border-radius: 6px;
   }
   button::-moz-focus-inner { border: 0; }
 
@@ -107,39 +218,36 @@
   input[type="range"] {
     -webkit-appearance: none;
     appearance: none;
-    height: 6px;
-    background: linear-gradient(to right, #7c5cff var(--pct, 50%), rgb(var(--line-default)) var(--pct, 50%));
-    border-radius: 999px;
+    height: 4px;
+    background: linear-gradient(to right, rgb(var(--accent-500)) var(--pct, 50%), rgb(var(--line-default)) var(--pct, 50%));
+    border-radius: var(--radius-sm);
     outline: none;
   }
   input[type="range"]::-webkit-slider-thumb {
     -webkit-appearance: none;
     width: 16px; height: 16px;
     border-radius: 50%;
-    background: rgb(var(--fg-0));
-    border: 1.5px solid #7c5cff;
-    box-shadow: 0 2px 6px rgba(0,0,0,0.4);
+    background: rgb(var(--surface-raised));
+    border: 1px solid rgb(var(--line-strong));
     cursor: pointer;
-    transition: transform 100ms ease;
   }
-  input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.08); }
-  input[type="range"]::-webkit-slider-thumb:active { transform: scale(0.95); }
+  input[type="range"]:hover::-webkit-slider-thumb,
+  input[type="range"]:focus-visible::-webkit-slider-thumb { border-color: rgb(var(--accent-500)); }
 
   /* Text + number inputs */
   input[type="text"], input[type="number"] {
     background: rgb(var(--surface-base));
     border: 1px solid rgb(var(--line-default));
-    border-radius: 6px;
+    border-radius: var(--radius);
     color: rgb(var(--fg-0));
     padding: 7px 11px;
     font-family: inherit;
     font-size: 13.5px;
-    transition: border-color 120ms ease, box-shadow 120ms ease;
+    transition: border-color 120ms ease;
   }
   input[type="text"]:focus, input[type="number"]:focus {
     outline: none;
-    border-color: #7c5cff;
-    box-shadow: 0 0 0 3px rgba(124, 92, 255, 0.16);
+    border-color: rgb(var(--accent-500));
   }
 
   /* Color picker — strip native chrome */
@@ -148,30 +256,29 @@
     appearance: none;
     border: 1px solid rgb(var(--line-default));
     background: transparent;
-    border-radius: 8px;
+    border-radius: var(--radius);
     cursor: pointer;
     padding: 0;
-    transition: border-color 120ms ease, transform 120ms ease;
+    transition: border-color 120ms ease;
   }
   input[type="color"]:hover { border-color: rgb(var(--line-strong)); }
-  input[type="color"]:active { transform: scale(0.97); }
   input[type="color"]::-webkit-color-swatch-wrapper { padding: 3px; }
-  input[type="color"]::-webkit-color-swatch { border: none; border-radius: 5px; }
+  input[type="color"]::-webkit-color-swatch { border: none; border-radius: var(--radius-sm); }
 
-  /* Checkboxes */
-  input[type="checkbox"] {
-    accent-color: #7c5cff;
+  input[type="checkbox"], input[type="radio"] {
+    accent-color: rgb(var(--accent-500));
     cursor: pointer;
     width: 14px;
     height: 14px;
   }
 
-  /* Scrollbars */
+  select { font-family: inherit; }
+
   ::-webkit-scrollbar { width: 10px; height: 10px; }
   ::-webkit-scrollbar-track { background: transparent; }
   ::-webkit-scrollbar-thumb {
     background: rgb(var(--line-default));
-    border-radius: 999px;
+    border-radius: var(--radius-lg);
     border: 2px solid rgb(var(--surface-base));
   }
   ::-webkit-scrollbar-thumb:hover { background: rgb(var(--line-strong)); }
@@ -188,3 +295,85 @@
   }
   .tabular { font-variant-numeric: tabular-nums; }
 }
+
+/* ===========================================================================
+ *  Theme hooks
+ * ========================================================================= */
+
+/* Page title */
+.ui-page-title { font-family: var(--font-display); }
+
+/* Navigation: selected item */
+.ui-nav-item[aria-current="page"] {
+  background: rgb(var(--accent-500) / 0.18);
+  color: rgb(var(--fg-0));
+  box-shadow: inset 0 0 0 1px rgb(var(--accent-500) / 0.55);
+}
+
+/* Readouts (slider values, battery %, clock) */
+.ui-readout { font-family: var(--font-readout); font-variant-numeric: tabular-nums; }
+
+/* Status LED */
+.ui-led {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: rgb(var(--fg-4));
+}
+.ui-led[data-state="on"]   { background: rgb(var(--good)); }
+.ui-led[data-state="warn"] { background: rgb(var(--warn)); }
+.ui-led[data-state="off"]  { background: rgb(var(--fg-4)); }
+
+/* Bar meter (battery) */
+.ui-meter { background: rgb(var(--surface-base)); border: 1px solid rgb(var(--line-default)); border-radius: var(--radius-sm); overflow: hidden; }
+.ui-meter > span { display: block; height: 100%; }
+
+/* --- Panel -------------------------------------------------------------- */
+[data-theme="panel"] .ui-page-title { text-transform: uppercase; font-weight: 500; }
+[data-theme="panel"] .kicker { font-family: var(--font-mono); font-weight: 500; letter-spacing: 0.14em; color: rgb(var(--fg-3)); }
+[data-theme="panel"] .ui-card-title { font-family: var(--font-mono); text-transform: uppercase; letter-spacing: 0.1em; font-size: 12.5px; font-weight: 500; color: rgb(var(--fg-1)); }
+[data-theme="panel"] .ui-card > header { border-bottom: 1px solid rgb(var(--line-subtle)); margin-bottom: 16px; padding-bottom: 10px; }
+[data-theme="panel"] .ui-readout { font-size: 1.25em; letter-spacing: 0.04em; color: rgb(var(--fg-0)); }
+[data-theme="panel"] .ui-led { width: 7px; height: 7px; box-shadow: 0 0 0 2px rgb(var(--surface-raised)), inset 0 -1px 1px rgb(0 0 0 / 0.4); }
+[data-theme="panel"] .ui-meter > span {
+  /* Segmented bar: 3px lit, 1px gap */
+  -webkit-mask-image: repeating-linear-gradient(90deg, #000 0 3px, transparent 3px 4px);
+  mask-image: repeating-linear-gradient(90deg, #000 0 3px, transparent 3px 4px);
+}
+[data-theme="panel"] .ui-nav-item[aria-current="page"] {
+  background: rgb(var(--surface-raised));
+  box-shadow: inset 2px 0 0 rgb(var(--accent-500));
+}
+[data-theme="panel"] .ui-nav-label { font-family: var(--font-mono); text-transform: uppercase; letter-spacing: 0.08em; font-size: 12px; }
+
+/* --- Ámbar -------------------------------------------------------------- */
+[data-theme="ambar"] .ui-page-title {
+  text-transform: uppercase;
+  font-weight: 800;
+  font-stretch: 75%;
+}
+[data-theme="ambar"] .ui-card-title {
+  text-transform: uppercase;
+  font-weight: 700;
+  font-stretch: 85%;
+  letter-spacing: 0.04em;
+}
+[data-theme="ambar"] .ui-card-title::before {
+  content: "";
+  display: inline-block;
+  width: 3px;
+  height: 0.85em;
+  margin-right: 9px;
+  vertical-align: -0.05em;
+  background: rgb(var(--accent-500));
+}
+[data-theme="ambar"] .ui-btn-primary {
+  /* Clipped corner, like a printed key legend plate. */
+  clip-path: polygon(0 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 0 100%);
+}
+[data-theme="ambar"] .ui-nav-item[aria-current="page"] {
+  background: rgb(var(--surface-raised));
+  box-shadow: inset 3px 0 0 rgb(var(--accent-500));
+}
+[data-theme="ambar"] .ui-card { border-top-color: rgb(var(--line-strong)); }

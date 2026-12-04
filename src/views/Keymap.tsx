@@ -12,6 +12,7 @@ import {
   type ActionGroup,
 } from "../data/action-catalog";
 import { formatError } from "../errors";
+import { Zap } from "lucide-react";
 
 // Mirrors `KeyAction` from `ak820_protocol::commands::keymap`.
 type KeyAction =
@@ -82,7 +83,7 @@ export function Keymap() {
       id: "macro",
       name: "Macros",
       description:
-        "Trigger a stored macro by slot. Create or edit macros in the Macros tab.",
+        "Ejecuta una macro guardada según su ranura. Cree o edite macros en la pestaña Macros.",
       entries: macros.map<ActionEntry>((m) => ({
         label: `M${m.macro_id + 1}`,
         hint: `M${m.macro_id + 1}`,
@@ -164,7 +165,7 @@ export function Keymap() {
       setDraft(defaults);
       setSelectedSlot(null);
     } catch (e) {
-      setErr(`Couldn't read factory defaults: ${formatError(e)}`);
+      setErr(`No se pudieron leer los valores de fábrica: ${formatError(e)}`);
     } finally {
       setBusy(false);
     }
@@ -203,31 +204,31 @@ export function Keymap() {
   return (
     <>
       <PageHeader
-        title="Keymap"
+        title="Asignación de teclas"
         description={
           layer === "fn"
-            ? "Hold Fn to access this layer. Empty slots fall back to the base layer's mapping."
-            : "Click a key, then pick a new action below to remap it. Save writes every change back to the keyboard at once."
+            ? "Mantenga pulsada Fn para usar esta capa. Las ranuras vacías usan la asignación de la capa base."
+            : "Haga clic en una tecla y elija abajo una nueva acción para reasignarla. Guardar escribe todos los cambios en el teclado a la vez."
         }
         action={
           <div className="flex items-center gap-2">
             <LayerSwitch value={layer} onChange={(l) => { setLayer(l); setSelectedSlot(null); }} />
             <Button onClick={() => load(layer)} disabled={busy}>
-              {busy ? "Reading…" : "Reload"}
+              {busy ? "Leyendo…" : "Recargar"}
             </Button>
             <Button
               variant="ghost"
               onClick={resetToFactory}
               disabled={busy}
-              title="Stage the firmware's factory-default keymap for the active layer. Review, then Save to commit."
+              title="Prepara la asignación de fábrica del firmware para la capa activa. Revísela y pulse Guardar para aplicarla."
             >
-              Factory default
+              Valores de fábrica
             </Button>
             <Button variant={isDirty ? "ghost-active" : "ghost"} onClick={discard} disabled={busy || !isDirty}>
-              Discard
+              Descartar
             </Button>
             <Button variant="primary" onClick={save} disabled={busy || !isDirty}>
-              {busy ? "Saving…" : isDirty ? `Save (${dirty.size})` : "Saved"}
+              {busy ? "Guardando…" : isDirty ? `Guardar (${dirty.size})` : "Guardado"}
             </Button>
           </div>
         }
@@ -236,12 +237,12 @@ export function Keymap() {
       <ErrorBanner>{err}</ErrorBanner>
 
       <Card
-        kicker={layer === "base" ? "Base layer" : "Fn layer"}
+        kicker={layer === "base" ? "Capa base" : "Capa Fn"}
         title={
           !draft
-            ? "Reading from keyboard…"
+            ? "Leyendo del teclado…"
             : isDirty
-              ? `${dirty.size} unsaved change${dirty.size === 1 ? "" : "s"} — click Save to commit`
+              ? `${dirty.size} ${dirty.size === 1 ? "cambio sin guardar" : "cambios sin guardar"}: pulse Guardar para aplicarlos`
               : remapCountLabel(draft, layoutRows)
         }
       >
@@ -254,19 +255,19 @@ export function Keymap() {
         />
       </Card>
 
-      <Card title="Action picker" className="mt-6">
+      <Card title="Selector de acciones" className="mt-6">
         {selectedSlot === null ? (
           <p className="text-sm text-fg-2">
-            Click a key in the layout above to pick a new action for it.
+            Haga clic en una tecla de la distribución superior para elegir una nueva acción.
           </p>
         ) : (
           <>
             {isFRowSlot(selectedSlot) && layer === "base" && (
               <div className="mb-4 rounded-md border border-warn/40 bg-warn/10 px-3 py-2 text-xs text-fg-1">
-                <b>Heads-up:</b> in <span className="font-mono">Mac</span> mode (hardware switch on the back), the keyboard
-                preempts the F-row base layer with media keys (brightness, volume, …). Remaps here may not fire on plain
-                F-key press. Switch to the <span className="font-mono">Fn</span> layer above for F-row macros that should
-                trigger via <span className="font-mono">Fn + F-key</span>.
+                <b>Atención:</b> en el modo <span className="font-mono">Mac</span> (interruptor físico en la parte trasera),
+                el teclado reemplaza la capa base de la fila F con teclas multimedia (brillo, volumen, …). Puede que estas
+                reasignaciones no funcionen al pulsar solo la tecla F. Cambie arriba a la capa <span className="font-mono">Fn</span>{" "}
+                para macros de la fila F que deban activarse con <span className="font-mono">Fn + tecla F</span>.
               </div>
             )}
             <ActionPicker
@@ -281,12 +282,12 @@ export function Keymap() {
         )}
       </Card>
 
-      <Card title="Legend" className="mt-6">
+      <Card title="Leyenda" className="mt-6">
         <div className="flex flex-wrap items-center gap-5 text-xs text-fg-2">
-          <LegendDot tone="bg-surface-raised border-line" label="factory default" />
-          <LegendDot tone="bg-accent-500/20 border-accent-500/60" label="remapped (this layer)" />
-          <LegendDot tone="bg-warn/15 border-warn/40" label="advanced action (macro, layer, function, mouse…)" />
-          <LegendDot tone="bg-accent-500/40 border-accent-300 animate-pulse" label="unsaved change" />
+          <LegendDot tone="bg-surface-raised border-line" label="valor de fábrica" />
+          <LegendDot tone="bg-accent-500/20 border-accent-500/60" label="reasignada (esta capa)" />
+          <LegendDot tone="bg-warn/15 border-warn/40" label="acción avanzada (macro, capa, función, ratón…)" />
+          <LegendDot tone="bg-accent-500/40 border-accent-300 animate-pulse" label="cambio sin guardar" />
         </div>
       </Card>
     </>
@@ -299,7 +300,7 @@ function remapCountLabel(km: Keymap, rows: PhysicalKey[][]): string {
     const def = defaultHidForSlot(i, rows);
     if (isRemapped(km.slots[i], def)) n += 1;
   }
-  return n === 0 ? "Factory default — no overrides" : `${n} key${n === 1 ? "" : "s"} remapped`;
+  return n === 0 ? "Valores de fábrica: sin reasignaciones" : `${n} ${n === 1 ? "tecla reasignada" : "teclas reasignadas"}`;
 }
 
 function defaultHidForSlot(slot: number, rows: PhysicalKey[][]): number | null {
@@ -385,7 +386,7 @@ function KeyboardSurface({
           <Slot><LedLabel>C</LedLabel></Slot>
           <Slot><LedLabel>W</LedLabel></Slot>
           <Slot><LedDot /></Slot>
-          <Slot><LedLabel>⚡</LedLabel></Slot>
+          <Slot><LedLabel><Zap size={12} strokeWidth={1.8} aria-hidden /></LedLabel></Slot>
         </div>
 
         <div className="flex flex-col gap-1" style={{ width: RIGHT_COL_WIDTH }}>
@@ -588,12 +589,12 @@ function Cap({
   const parts = splitLabel(displayLabel(pk.label));
 
   const toneClasses = selected
-    ? "border-accent-300 bg-accent-500/30 text-fg-0 shadow-[0_0_0_2px_rgba(124,92,255,0.5)]"
+    ? "border-accent-300 bg-accent-500/30 text-fg-0 shadow-[0_0_0_2px_rgb(var(--accent-500)/0.5)]"
     : dirty
       ? "border-accent-300 bg-accent-500/40 text-fg-0 animate-pulse"
       : remapped
         ? detail.tone === "accent"
-          ? "border-accent-500/60 bg-accent-500/15 text-fg-0 shadow-[0_0_0_1px_rgba(124,92,255,0.15)]"
+          ? "border-accent-500/60 bg-accent-500/15 text-fg-0"
           : "border-warn/40 bg-warn/10 text-warn"
         : "border-line bg-surface-raised text-fg-1";
 
@@ -659,33 +660,33 @@ function describeAction(
   pk: PhysicalKey,
 ): ActionDetail {
   if (!a || a.kind === "default") {
-    return { short: hidName(pk.hid), title: `Slot ${pk.slot} · default (${hidName(pk.hid)})`, tone: "default" };
+    return { short: hidName(pk.hid), title: `Ranura ${pk.slot} · predeterminada (${hidName(pk.hid)})`, tone: "default" };
   }
   switch (a.kind) {
     case "keyboard": {
       if (a.usage === pk.hid) {
-        return { short: hidName(a.usage), title: `Slot ${pk.slot} · default (${hidName(a.usage)})`, tone: "default" };
+        return { short: hidName(a.usage), title: `Ranura ${pk.slot} · predeterminada (${hidName(a.usage)})`, tone: "default" };
       }
       return {
         short: hidName(a.usage),
-        title: `Slot ${pk.slot} · remapped to ${hidName(a.usage)} (HID 0x${a.usage.toString(16)})`,
+        title: `Ranura ${pk.slot} · reasignada a ${hidName(a.usage)} (HID 0x${a.usage.toString(16)})`,
         tone: "accent",
       };
     }
     case "mouse":
-      return { short: `M${a.button}`, title: `Slot ${pk.slot} · mouse button ${a.button}`, tone: "warn" };
+      return { short: `M${a.button}`, title: `Ranura ${pk.slot} · botón del ratón ${a.button}`, tone: "warn" };
     case "consumer_key":
-      return { short: "media", title: `Slot ${pk.slot} · consumer key 0x${a.value.toString(16)}`, tone: "warn" };
+      return { short: "multim.", title: `Ranura ${pk.slot} · tecla multimedia 0x${a.value.toString(16)}`, tone: "warn" };
     case "macro":
-      return { short: `M${a.macro_id + 1}`, title: `Slot ${pk.slot} · macro M${a.macro_id + 1}`, tone: "accent" };
+      return { short: `M${a.macro_id + 1}`, title: `Ranura ${pk.slot} · macro M${a.macro_id + 1}`, tone: "accent" };
     case "tgl":
-      return { short: `L${a.value}`, title: `Slot ${pk.slot} · toggle layer ${a.value}`, tone: "warn" };
+      return { short: `L${a.value}`, title: `Ranura ${pk.slot} · alternar capa ${a.value}`, tone: "warn" };
     case "func":
-      return { short: "func", title: `Slot ${pk.slot} · FUNC 0x${a.value.toString(16).padStart(6, "0")}`, tone: "warn" };
+      return { short: "func", title: `Ranura ${pk.slot} · FUNC 0x${a.value.toString(16).padStart(6, "0")}`, tone: "warn" };
     case "func_v2":
-      return { short: "fn", title: `Slot ${pk.slot} · FUNC_V2 ${a.param1.toString(16)} / ${a.param2.toString(16)}`, tone: "warn" };
+      return { short: "fn", title: `Ranura ${pk.slot} · FUNC_V2 ${a.param1.toString(16)} / ${a.param2.toString(16)}`, tone: "warn" };
     case "raw":
-      return { short: `0x${a.page.toString(16)}`, title: `Slot ${pk.slot} · raw page=0x${a.page.toString(16)} params=${a.param1},${a.param2},${a.param3}`, tone: "warn" };
+      return { short: `0x${a.page.toString(16)}`, title: `Ranura ${pk.slot} · sin procesar: página=0x${a.page.toString(16)} parámetros=${a.param1},${a.param2},${a.param3}`, tone: "warn" };
   }
 }
 
@@ -723,14 +724,14 @@ function ActionPicker({
     <div>
       <header className="mb-4 flex flex-wrap items-baseline justify-between gap-3">
         <div>
-          <p className="kicker mb-1">Selected key</p>
+          <p className="kicker mb-1">Tecla seleccionada</p>
           <div className="flex items-baseline gap-3">
-            <span className="text-lg font-medium text-fg-0">{slotMeta?.label ?? `Slot ${slot}`}</span>
+            <span className="text-lg font-medium text-fg-0">{slotMeta?.label ?? `Ranura ${slot}`}</span>
             {defaultHid !== null && (
-              <Badge tone="neutral">default: {hidName(defaultHid)}</Badge>
+              <Badge tone="neutral">predeterminada: {hidName(defaultHid)}</Badge>
             )}
             {currentAction && currentAction.kind !== "default" && (
-              <Badge tone="accent">now: {actionPreview(currentAction)}</Badge>
+              <Badge tone="accent">actual: {actionPreview(currentAction)}</Badge>
             )}
           </div>
         </div>
@@ -812,15 +813,15 @@ function GroupTabs({
 
 function actionPreview(a: KeyAction): string {
   switch (a.kind) {
-    case "default": return "factory default";
+    case "default": return "valor de fábrica";
     case "keyboard": return hidName(a.usage);
-    case "mouse": return `mouse ${a.button}`;
-    case "consumer_key": return `media 0x${a.value.toString(16)}`;
+    case "mouse": return `ratón ${a.button}`;
+    case "consumer_key": return `multimedia 0x${a.value.toString(16)}`;
     case "macro": return `macro M${a.macro_id + 1}`;
-    case "tgl": return `layer ${a.value}`;
+    case "tgl": return `capa ${a.value}`;
     case "func": return `func 0x${a.value.toString(16)}`;
     case "func_v2": return "func v2";
-    case "raw": return `raw 0x${a.page.toString(16)}`;
+    case "raw": return `sin procesar 0x${a.page.toString(16)}`;
   }
 }
 
@@ -857,15 +858,15 @@ function LedDot() { return <span className="h-1 w-1 rounded-full bg-fg-4" />; }
 function Knob() {
   return (
     <div
-      title="Drehknopf · configuration coming soon"
-      className="relative flex items-center justify-center rounded-full border border-line-strong bg-gradient-to-br from-surface-raised to-surface-elevated shadow-inner"
+      title="Perilla · configuración próximamente"
+      className="relative flex items-center justify-center rounded-full border border-line-strong bg-surface-raised shadow-inner"
       style={{ width: RIGHT_COL_WIDTH, height: CELL }}
     >
       <div
         className="rounded-full border border-line bg-surface-base/60"
         style={{ width: RIGHT_COL_WIDTH - 14, height: CELL - 14 }}
       />
-      <span className="absolute h-1.5 w-1.5 -translate-y-[10px] rounded-full bg-accent-300/80 shadow-[0_0_4px_rgba(124,92,255,0.6)]" />
+      <span className="absolute h-1.5 w-1.5 -translate-y-[10px] rounded-full bg-accent-300/80" />
     </div>
   );
 }
@@ -873,11 +874,11 @@ function Knob() {
 function TFTPlaceholder({ height }: { height: number }) {
   return (
     <div
-      title="0.85″ TFT display · custom GIFs land in phase 5"
+      title="Pantalla TFT de 0.85″"
       className="rounded-md border border-line bg-surface-base p-1"
       style={{ width: RIGHT_COL_WIDTH, height }}
     >
-      <div className="flex h-full flex-col items-center justify-center gap-0.5 rounded-sm border border-line/40 bg-gradient-to-br from-[#0a1428] to-[#0e1c3a] text-[8.5px] uppercase tracking-wider text-fg-3">
+      <div className="flex h-full flex-col items-center justify-center gap-0.5 rounded-sm border border-line/40 bg-surface-raised text-[8.5px] uppercase tracking-wider text-fg-3">
         <span className="font-mono tabular text-fg-2">10:43</span>
         <span>05/14</span>
         <span className="font-mono tabular text-accent-300">100%</span>
@@ -901,7 +902,7 @@ function LayerSwitch({ value, onChange }: { value: Layer; onChange: (v: Layer) =
             value === l ? "bg-surface-raised text-fg-0" : "text-fg-2 hover:text-fg-0",
           ].join(" ")}
         >
-          {l === "base" ? "Base" : "Fn layer"}
+          {l === "base" ? "Base" : "Capa Fn"}
         </button>
       ))}
     </div>

@@ -29,30 +29,30 @@ export function LegacySystem() {
   }
 
   return <>
-    <PageHeader title="System" description="Keyboard status, clock and sleep timer." action={<Button onClick={refresh} disabled={busy}>Refresh</Button>} />
+    <PageHeader title="Sistema" description="Estado del teclado, reloj y temporizador de suspensión." action={<Button onClick={refresh} disabled={busy}>Actualizar</Button>} />
     <ErrorBanner>{error}</ErrorBanner>
     <div className="grid gap-6">
-      {notice && <Card title="Status"><p className="text-sm text-fg-2">{notice}</p></Card>}
-      <Card title="Device">
-        {!status ? <p className="text-sm text-fg-2">{busy ? "Reading…" : "Status unavailable. Try Refresh."}</p> : <KVList rows={[
-          { label: "Product", value: status.device.product ?? "AK820" },
+      {notice && <Card title="Estado"><p className="text-sm text-fg-2">{notice}</p></Card>}
+      <Card title="Dispositivo">
+        {!status ? <p className="text-sm text-fg-2">{busy ? "Leyendo…" : "Estado no disponible. Pulse Actualizar."}</p> : <KVList rows={[
+          { label: "Producto", value: status.device.product ?? "AK820" },
           { label: "VID:PID", value: <Mono>{hex4(status.device.vid)}:{hex4(status.device.pid)}</Mono> },
-          { label: "Connection", value: <Badge tone="good">USB</Badge> },
-          { label: "Battery", value: status.battery.wired_full ? "Wired / full" : status.battery.percent === null ? "Not reported" : `${status.battery.percent}%` },
-          { label: "Firmware version", value: "Not reported by this firmware" },
+          { label: "Conexión", value: <Badge tone="good">USB</Badge> },
+          { label: "Batería", value: status.battery.wired_full ? "Con cable / llena" : status.battery.percent === null ? "No informada" : `${status.battery.percent}%` },
+          { label: "Versión de firmware", value: "Este firmware no la informa" },
         ]} />}
       </Card>
-      <Card title="Clock">
-        <p className="mb-4 text-sm text-fg-2">Set the keyboard clock to this computer’s local date and time. Select the clock face on the keyboard to see it.</p>
-        <Button disabled={busy} onClick={() => apply("sync_legacy_clock", {}, "Clock synchronized to this computer’s local date and time.")}>Sync clock</Button>
+      <Card title="Reloj">
+        <p className="mb-4 text-sm text-fg-2">Ajusta el reloj del teclado a la fecha y hora locales de este equipo. Para verlo, seleccione la pantalla del reloj en el teclado.</p>
+        <Button disabled={busy} onClick={() => apply("sync_legacy_clock", {}, "Reloj sincronizado con la fecha y hora locales de este equipo.")}>Sincronizar reloj</Button>
       </Card>
-      <Card title="Sleep timer">
-        <p className="mb-4 text-sm text-fg-2">Choose how long the keyboard lighting stays awake while idle.</p>
+      <Card title="Temporizador de suspensión">
+        <p className="mb-4 text-sm text-fg-2">Elija cuánto tiempo permanece encendida la iluminación del teclado en reposo.</p>
         <div className="flex flex-wrap gap-2">{[0,1,5,30].map((minutes) => <Button key={minutes} disabled={busy}
-          onClick={() => apply("set_legacy_sleep", { minutes }, `Sleep timer sent: ${minutes === 0 ? "never" : `${minutes} minute(s)`}. This firmware does not report the current timer back.`)}>
-          {minutes === 0 ? "Never" : `${minutes} min`}
+          onClick={() => apply("set_legacy_sleep", { minutes }, `Temporizador de suspensión enviado: ${minutes === 0 ? "nunca" : `${minutes} minuto(s)`}. Este firmware no devuelve el valor actual.`)}>
+          {minutes === 0 ? "Nunca" : `${minutes} min`}
         </Button>)}</div>
-        <p className="mt-4 text-xs text-fg-3">The current value cannot be read from this revision. A successful send is not a read-back verification.</p>
+        <p className="mt-4 text-xs text-fg-3">Esta revisión no permite leer el valor actual. Un envío correcto no equivale a una verificación por lectura.</p>
       </Card>
     </div>
   </>;

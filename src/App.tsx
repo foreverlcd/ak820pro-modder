@@ -9,6 +9,7 @@ import { System } from "./views/System";
 import { Tft } from "./views/Tft";
 import { CapabilityContext, DeviceCapabilities, UnavailableFeature } from "./capabilities";
 import { LegacySystem } from "./views/LegacySystem";
+import { AppSettings } from "./views/AppSettings";
 import {
   Layout,
   Plug,
@@ -18,6 +19,7 @@ import {
   Macro,
   Screen,
   Preset,
+  AppSettingsIcon,
   type NavItem,
 } from "./components/Layout";
 
@@ -28,18 +30,20 @@ type Tab =
   | "keymap"
   | "macros"
   | "presets"
-  | "tft";
+  | "tft"
+  | "app";
 
 const ICON_PROPS = { size: 16, strokeWidth: 1.6 } as const;
 
 const NAV: NavItem<Tab>[] = [
-  { id: "connect", label: "Connectivity", icon: <Plug {...ICON_PROPS} /> },
-  { id: "lighting", label: "Lighting", icon: <Bulb {...ICON_PROPS} /> },
-  { id: "system", label: "System", icon: <Settings {...ICON_PROPS} /> },
-  { id: "keymap", label: "Keymap & Knob", icon: <Keyboard {...ICON_PROPS} /> },
+  { id: "connect", label: "Conectividad", icon: <Plug {...ICON_PROPS} /> },
+  { id: "lighting", label: "Iluminación", icon: <Bulb {...ICON_PROPS} /> },
+  { id: "system", label: "Sistema", icon: <Settings {...ICON_PROPS} /> },
+  { id: "keymap", label: "Teclas y rueda", icon: <Keyboard {...ICON_PROPS} /> },
   { id: "macros", label: "Macros", icon: <Macro {...ICON_PROPS} /> },
-  { id: "presets", label: "Presets", icon: <Preset {...ICON_PROPS} /> },
-  { id: "tft", label: "TFT Display", icon: <Screen {...ICON_PROPS} /> },
+  { id: "presets", label: "Preajustes", icon: <Preset {...ICON_PROPS} /> },
+  { id: "tft", label: "Pantalla TFT", icon: <Screen {...ICON_PROPS} /> },
+  { id: "app", label: "Aplicación", icon: <AppSettingsIcon {...ICON_PROPS} /> },
 ];
 
 interface ProbeReport {
@@ -52,6 +56,7 @@ export default function App() {
   const [tab, setTab] = useState<Tab>("connect");
   const [capabilities, setCapabilities] = useState<DeviceCapabilities | null>(null);
   const [probe, setProbe] = useState<ProbeReport | null>(null);
+  const [receiverOnly, setReceiverOnly] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -64,7 +69,11 @@ export default function App() {
       try {
         const p = await invoke<ProbeReport>("probe_device");
         const caps = p.connected ? await invoke<DeviceCapabilities>("get_capabilities") : null;
-        if (alive) { setProbe(p); setCapabilities(caps); }
+        // Only the 2.4 GHz receiver: the clock works through it, nothing else.
+        const link = p.connected
+          ? null
+          : await invoke<{ link: string }>("get_clock_status").then((c) => c.link).catch(() => null);
+        if (alive) { setProbe(p); setCapabilities(caps); setReceiverOnly(link === "receiver"); }
       } catch {
         if (alive) setProbe(null);
       }
@@ -103,17 +112,18 @@ export default function App() {
       nav={nav}
       active={tab}
       onSelect={setTab}
-      connection={probe ? { connected: probe.connected, product: probe.product } : undefined}
+      connection={probe ? { connected: probe.connected, product: probe.product, receiverOnly } : undefined}
       onReconnect={reconnect}
       wide={tab === "keymap"}
     >
       {tab === "connect" && <Connect onReconnect={reconnect} />}
       {tab === "lighting" && <Lighting />}
       {tab === "system" && (capabilities?.protocol === "legacy_feature" ? <LegacySystem /> : <System />)}
-      {tab === "keymap" && (capabilities && !capabilities.keymap ? <UnavailableFeature name="Onboard key remapping" /> : <Keymap />)}
-      {tab === "macros" && (capabilities && !capabilities.macros ? <UnavailableFeature name="Onboard macros" /> : <Macros />)}
+      {tab === "keymap" && (capabilities && !capabilities.keymap ? <UnavailableFeature name="Reasignación de teclas en el teclado" /> : <Keymap />)}
+      {tab === "macros" && (capabilities && !capabilities.macros ? <UnavailableFeature name="Macros en el teclado" /> : <Macros />)}
       {tab === "presets" && <Presets />}
       {tab === "tft" && <Tft />}
+      {tab === "app" && <AppSettings />}
     </Layout></CapabilityContext.Provider>
   );
 }

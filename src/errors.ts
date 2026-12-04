@@ -15,7 +15,7 @@
  *   4. Fallback → `JSON.stringify`. Never `String(obj)`.
  */
 export function formatError(e: unknown): string {
-  if (e == null) return "Unknown error";
+  if (e == null) return "Error desconocido";
   if (typeof e === "string") return e;
 
   if (typeof e === "object") {
@@ -32,7 +32,7 @@ export function formatError(e: unknown): string {
     try {
       return JSON.stringify(e);
     } catch {
-      return "Unknown error";
+      return "Error desconocido";
     }
   }
 

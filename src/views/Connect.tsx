@@ -42,15 +42,15 @@ export function Connect({ onReconnect }: { onReconnect?: () => void }) {
   return (
     <>
       <PageHeader
-        title="Connectivity"
-        description="HID enumeration and control-interface health."
+        title="Conectividad"
+        description="Enumeración HID y estado de la interfaz de control."
         action={
           <div className="flex gap-2">
-            <Button onClick={reconnect} disabled={busy} title="Drop cached HID handle and re-open the device">
-              Reconnect
+            <Button onClick={reconnect} disabled={busy} title="Descarta el identificador HID en caché y vuelve a abrir el dispositivo">
+              Reconectar
             </Button>
             <Button variant="primary" onClick={refresh} disabled={busy}>
-              {busy ? "Probing…" : "Re-probe"}
+              {busy ? "Sondeando…" : "Volver a sondear"}
             </Button>
           </div>
         }
@@ -59,42 +59,42 @@ export function Connect({ onReconnect }: { onReconnect?: () => void }) {
       <ErrorBanner>{err}</ErrorBanner>
 
       <div className="grid gap-6">
-        <Card title="Control interface">
+        <Card title="Interfaz de control">
           {probe === null ? (
-            <p className="text-sm text-fg-2">Waiting on a vendor interface…</p>
+            <p className="text-sm text-fg-2">Esperando una interfaz del fabricante…</p>
           ) : (
             <KVList
               rows={[
                 {
-                  label: "Status",
-                  value: probe.connected ? <Badge tone="good">connected</Badge> : <Badge tone="bad">offline</Badge>,
+                  label: "Estado",
+                  value: probe.connected ? <Badge tone="good">conectado</Badge> : <Badge tone="bad">desconectado</Badge>,
                 },
-                { label: "Product", value: prettyProduct(probe.product) },
-                { label: "HID interface", value: <Mono>{probe.interface}</Mono>, mono: true },
+                { label: "Producto", value: prettyProduct(probe.product) },
+                { label: "Interfaz HID", value: <Mono>{probe.interface}</Mono>, mono: true },
                 {
                   label: "Firmware",
-                  value: probe.firmware_version ? <Mono>{probe.firmware_version}</Mono> : <span className="text-fg-2">{devices?.some((d) => d.is_control && d.protocol === "legacy_feature") ? "not reported by this firmware" : "(read from System tab)"}</span>,
+                  value: probe.firmware_version ? <Mono>{probe.firmware_version}</Mono> : <span className="text-fg-2">{devices?.some((d) => d.is_control && d.protocol === "legacy_feature") ? "este firmware no lo informa" : "(consulte la pestaña Sistema)"}</span>,
                 },
               ]}
             />
           )}
         </Card>
 
-        <Card title={`Detected HID endpoints${devices ? ` · ${devices.length}` : ""}`}>
+        <Card title={`Endpoints HID detectados${devices ? ` · ${devices.length}` : ""}`}>
           {devices === null ? (
-            <p className="text-sm text-fg-2">Scanning…</p>
+            <p className="text-sm text-fg-2">Buscando…</p>
           ) : devices.length === 0 ? (
-            <p className="text-sm text-fg-2">No AK820 candidates found.</p>
+            <p className="text-sm text-fg-2">No se encontró ningún AK820.</p>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="text-left text-xs uppercase tracking-wider text-fg-2">
-                    <th className="px-2 py-2 font-normal">iface</th>
-                    <th className="px-2 py-2 font-normal">usage page</th>
+                    <th className="px-2 py-2 font-normal">interfaz</th>
+                    <th className="px-2 py-2 font-normal">página de uso</th>
                     <th className="px-2 py-2 font-normal">vid:pid</th>
-                    <th className="px-2 py-2 font-normal">product</th>
-                    <th className="px-2 py-2 font-normal">role</th>
+                    <th className="px-2 py-2 font-normal">producto</th>
+                    <th className="px-2 py-2 font-normal">función</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -115,7 +115,7 @@ export function Connect({ onReconnect }: { onReconnect?: () => void }) {
                           {isControl ? (
                             <Badge tone="accent">control</Badge>
                           ) : (
-                            <span className="text-xs text-fg-3">{d.is_tft ? "TFT upload" : "standard HID"}</span>
+                            <span className="text-xs text-fg-3">{d.is_tft ? "carga TFT" : "HID estándar"}</span>
                           )}
                         </td>
                       </tr>

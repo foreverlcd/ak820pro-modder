@@ -24,7 +24,7 @@ pub struct Preset {
     pub name: &'static str,
     /// User-facing grouping in the picker UI.
     pub category: &'static str,
-    /// Short emoji or single char shown next to the name. Pure cosmetic.
+    /// Icon id (lucide name). The UI picks its icon from `category`.
     pub icon: &'static str,
     pub description: &'static str,
 
@@ -61,11 +61,11 @@ pub fn library() -> Vec<Preset> {
         // ===== Gaming =================================================
         Preset {
             id: "gaming-fps",
-            name: "Gaming — FPS",
+            name: "Juegos — FPS",
             category: "Gaming",
-            icon: "🎯",
-            description: "Static red lighting for the focused-fingers vibe. Caps Lock disabled \
-                 to avoid accidental triggers during play.",
+            icon: "crosshair",
+            description: "Rojo fijo para concentrarse. Bloq Mayús vuelve a su función \
+                 predeterminada para evitar pulsaciones accidentales.",
             lighting: Some(lighting("static", "FF0F0F", 5)),
             keymap_overrides: vec![
                 // slot 48 = Caps Lock — neutralise to avoid mid-firefight grief
@@ -75,10 +75,10 @@ pub fn library() -> Vec<Preset> {
         },
         Preset {
             id: "gaming-mmo",
-            name: "Gaming — MMO",
+            name: "Juegos — MMO",
             category: "Gaming",
-            icon: "⚔️",
-            description: "Breathing magenta to keep the F-row visible at low light.",
+            icon: "crosshair",
+            description: "Magenta con respiración para ver la fila F con poca luz.",
             lighting: Some(lighting("breath", "FF00FF", 4)),
             keymap_overrides: vec![],
             fn_keymap_overrides: vec![],
@@ -86,12 +86,11 @@ pub fn library() -> Vec<Preset> {
         // ===== Dev ====================================================
         Preset {
             id: "dev-linux",
-            name: "Dev — Linux Terminal",
+            name: "Desarrollo — Terminal Linux",
             category: "Dev",
-            icon: "🐧",
-            description:
-                "Monochrome white static lighting, low brightness for late-night terminal \
-                 sessions. Caps Lock is remapped to Left Ctrl (Emacs-style ergonomics).",
+            icon: "terminal",
+            description: "Blanco fijo con brillo bajo para sesiones nocturnas de terminal. \
+                 Bloq Mayús pasa a ser Ctrl izquierdo (ergonomía al estilo Emacs).",
             lighting: Some(lighting("static", "FFFFFF", 2)),
             keymap_overrides: vec![
                 // Caps Lock slot (48) → Left Ctrl (HID 224)
@@ -101,12 +100,10 @@ pub fn library() -> Vec<Preset> {
         },
         Preset {
             id: "dev-vibe-coder",
-            name: "Dev — Vibe Coder",
+            name: "Desarrollo — Arcoíris",
             category: "Dev",
-            icon: "✨",
-            description:
-                "Rainbow spectrum animation, full brightness. The 'I-pair-program-with-LLMs' \
-                 aesthetic.",
+            icon: "terminal",
+            description: "Animación de espectro arcoíris con brillo máximo.",
             lighting: Some(LightingConfig {
                 mode: parse_mode("spectrum"),
                 color: "FFFFFF".into(),
@@ -122,11 +119,11 @@ pub fn library() -> Vec<Preset> {
         },
         Preset {
             id: "dev-white-hacker",
-            name: "Dev — White Hat",
+            name: "Desarrollo — Verde",
             category: "Dev",
-            icon: "🛡️",
-            description: "Matrix-green static lighting, mid brightness. Caps Lock → Esc \
-                 for vi-heavy editors.",
+            icon: "terminal",
+            description: "Verde fijo con brillo medio. Bloq Mayús pasa a ser Esc \
+                 para editores al estilo vi.",
             lighting: Some(lighting("static", "00FF40", 4)),
             keymap_overrides: vec![
                 // Caps Lock (48) → Escape (HID 41)
@@ -137,10 +134,10 @@ pub fn library() -> Vec<Preset> {
         // ===== Office =================================================
         Preset {
             id: "office-ms365",
-            name: "Office — MS365",
+            name: "Oficina — Azul",
             category: "Office",
-            icon: "📧",
-            description: "Calm static blue lighting for long meeting days.",
+            icon: "briefcase",
+            description: "Azul fijo y tranquilo para jornadas largas.",
             lighting: Some(lighting("static", "0078D4", 3)),
             keymap_overrides: vec![],
             fn_keymap_overrides: vec![],
@@ -148,10 +145,10 @@ pub fn library() -> Vec<Preset> {
         // ===== Creative ===============================================
         Preset {
             id: "music-production",
-            name: "Music Production",
+            name: "Producción musical",
             category: "Creative",
-            icon: "🎹",
-            description: "Flowing rainbow gradient, full brightness.",
+            icon: "music",
+            description: "Arcoíris en flujo con brillo máximo.",
             lighting: Some(LightingConfig {
                 mode: parse_mode("flowing"),
                 color: "FFFFFF".into(),
@@ -167,10 +164,10 @@ pub fn library() -> Vec<Preset> {
         },
         Preset {
             id: "writing-focus",
-            name: "Writing — Focus",
+            name: "Escritura — Concentración",
             category: "Creative",
-            icon: "✍️",
-            description: "Minimal lighting (off), zero distractions.",
+            icon: "music",
+            description: "Iluminación apagada, sin distracciones.",
             lighting: Some(lighting("off", "000000", 0)),
             keymap_overrides: vec![],
             fn_keymap_overrides: vec![],
@@ -178,10 +175,10 @@ pub fn library() -> Vec<Preset> {
         // ===== Lifestyle ==============================================
         Preset {
             id: "streaming",
-            name: "Streaming",
+            name: "Transmisión",
             category: "Lifestyle",
-            icon: "🔴",
-            description: "Pulsating red to remind you 'on air'.",
+            icon: "radio",
+            description: "Rojo pulsante: recuerde que está en directo.",
             lighting: Some(LightingConfig {
                 mode: parse_mode("pulsating"),
                 color: "FF0000".into(),
@@ -197,11 +194,10 @@ pub fn library() -> Vec<Preset> {
         },
         Preset {
             id: "travel-battery-saver",
-            name: "Travel — Battery saver",
+            name: "Viaje — Ahorro de batería",
             category: "Lifestyle",
-            icon: "🔋",
-            description: "Lighting off, lowest brightness anywhere it leaks through. For long \
-                 flights / coffee-shop sessions where you want every percent.",
+            icon: "radio",
+            description: "Iluminación apagada para estirar la batería en viajes largos.",
             lighting: Some(lighting("off", "000000", 0)),
             keymap_overrides: vec![],
             fn_keymap_overrides: vec![],
