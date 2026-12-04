@@ -63,6 +63,30 @@ cargo build -p ak820-cli --release
 cp ./target/release/ak820 /usr/local/bin/   # optional
 ```
 
+## Linux (experimental)
+
+The app also builds and runs on Linux (tested on Arch, KDE Plasma
+Wayland, WebKitGTK 4.1). You need the
+[Tauri Linux prerequisites](https://v2.tauri.app/start/prerequisites/#linux)
+(`webkit2gtk-4.1`, GTK 3, a C toolchain) plus `hidapi`'s udev/hidraw
+support. Build a plain binary without OS packages:
+
+```bash
+pnpm install
+pnpm tauri build --no-bundle         # target/release/ak820pro-app
+./target/release/ak820pro-app
+```
+
+Your user needs read/write access to the keyboard's `/dev/hidraw*`
+nodes, for example with a udev rule such as
+`KERNEL=="hidraw*", ATTRS{idVendor}=="0c45", ATTRS{idProduct}=="8009", TAG+="uaccess"`
+(add a line per product ID you own).
+
+Not available on Linux: Now Playing (the card always reads "Nothing
+playing"), the live Now-Playing TFT stream, audio-reactive lighting and
+the host-side keymap/macros used for family-B boards. iCloud Sync has
+nothing to sync with.
+
 ## Development mode
 
 ```bash
