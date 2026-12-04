@@ -99,12 +99,12 @@ cargo build -p ak820-cli # command-line tool
 ```
 
 Prerequisites: Rust 1.90+, Node.js 22. Don't point the Tauri window at
-the Vite dev server (`pnpm dev`): WKWebView hangs on it. The details are
+the Vite dev server (`pnpm dev`): upstream saw WKWebView hang on it. The details are
 in [`docs/HANDOFF.md`](docs/HANDOFF.md) § 6.2.
 
 ## Checks
 
-CI runs these on macOS; run them before you push:
+Run these before you push (CI runs the same on Arch Linux):
 
 ```bash
 pnpm install --frozen-lockfile && pnpm build

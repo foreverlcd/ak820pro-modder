@@ -1,91 +1,89 @@
-# Installing AK820 Pro Modder
+# Installing AK820 Pro Modder (Arch)
 
-There are no signed releases yet, so the app is built from source.
-Signed builds will appear on the [Releases](https://github.com/wsclx/ak820pro-modder/releases)
-page once code signing is set up.
+This branch targets Arch Linux (tested on KDE Plasma 6, Wayland). The
+upstream project, which also covers macOS, is
+[wsclx/ak820pro-modder](https://github.com/wsclx/ak820pro-modder).
 
-## Prerequisites
-
-| Tool | Version | Used for |
-|---|---|---|
-| Rust | 1.90 or newer | protocol library, CLI, app backend |
-| Node.js | 22 | frontend build |
-| pnpm | 10 (pinned in `package.json`) | frontend packages |
-| macOS | 11 or newer; 13 or newer for audio-reactive lighting | |
-
-Rust comes from [rustup.rs](https://rustup.rs); Node.js 22 from
-nodejs.org, nvm or Homebrew (`node@22`).
+## Package (recommended)
 
 ```bash
-corepack enable          # provides the pnpm version from package.json
-
-rustc --version          # 1.90 or newer
-node --version           # v22.x
-pnpm --version           # 10.x
+cd packaging/arch
+makepkg -si
 ```
 
-## Build the app
+The PKGBUILD clones the committed `arch` branch of this checkout (set
+`_repo` / `_branch` in the environment to build something else), runs
+`pnpm install --frozen-lockfile`, `tauri build --no-bundle` and
+`cargo build --release -p ak820-cli`, runs the protocol and CLI tests,
+and installs:
+
+- `/usr/bin/ak820pro-app` and `/usr/bin/ak820`
+- `/usr/share/applications/ak820pro-modder.desktop` and hicolor icons
+  named `ak820pro-modder`
+- `/usr/lib/udev/rules.d/70-ak820.rules`
+- `/usr/lib/systemd/user/ak820-clock-sync.service`
+- the MIT license under `/usr/share/licenses/ak820pro-modder/`
+
+After installing:
 
 ```bash
-git clone https://github.com/wsclx/ak820pro-modder.git
-cd ak820pro-modder
-pnpm install
-
-pnpm tauri:build                 # .app and .dmg under target/release/bundle/
-pnpm tauri:build --bundles app   # only the .app, faster
+sudo udevadm control --reload
+sudo udevadm trigger --action=change --subsystem-match=hidraw
+systemctl --user daemon-reload
 ```
 
-Open the `.dmg` from `target/release/bundle/dmg/`, drag
-**AK820 Pro Modder.app** into Applications and start it. The build is
-unsigned, so macOS blocks the first launch: right-click the app, choose
-**Open** and confirm. After that it starts normally.
+Then re-plug the keyboard; that also runs the first clock sync.
 
-## Permissions
-
-The app asks for these only when you use the feature that needs them:
-
-| Permission | Needed for |
-|---|---|
-| Automation (control Music / Spotify) | Now Playing in the System view and on the display |
-| Screen & System Audio Recording | audio-reactive lighting, which reads the system audio through ScreenCaptureKit |
-| Accessibility | Mac-side macros on family-B boards, which type keys through macOS |
-
-Key bindings for automations (F13–F24) need no permission. After granting
-Accessibility, restart the app. A rebuilt unsigned app has a new code
-identity, so macOS may require you to remove and re-add it under
-Accessibility.
-
-## Build only the CLI
+## Prerequisites for building by hand
 
 ```bash
-cargo build -p ak820-cli --release
-./target/release/ak820 --help
-cp ./target/release/ak820 /usr/local/bin/   # optional
+sudo pacman -S --needed cargo nodejs pnpm git webkit2gtk-4.1 gtk3
 ```
 
-## Linux (experimental)
-
-The app also builds and runs on Linux (tested on Arch, KDE Plasma
-Wayland, WebKitGTK 4.1). You need the
-[Tauri Linux prerequisites](https://v2.tauri.app/start/prerequisites/#linux)
-(`webkit2gtk-4.1`, GTK 3, a C toolchain) plus `hidapi`'s udev/hidraw
-support. Build a plain binary without OS packages:
+`rust-toolchain.toml` pins Rust 1.90.0 for upstream CI. The system
+`cargo` from the `rust` package ignores it; with rustup, set
+`RUSTUP_TOOLCHAIN=stable` to use your stable toolchain instead.
 
 ```bash
-pnpm install
-pnpm tauri build --no-bundle         # target/release/ak820pro-app
-./target/release/ak820pro-app
+pnpm install --frozen-lockfile
+pnpm tauri build --no-bundle          # target/release/ak820pro-app
+cargo build --release -p ak820-cli    # target/release/ak820
 ```
 
-Your user needs read/write access to the keyboard's `/dev/hidraw*`
-nodes, for example with a udev rule such as
-`KERNEL=="hidraw*", ATTRS{idVendor}=="0c45", ATTRS{idProduct}=="8009", TAG+="uaccess"`
-(add a line per product ID you own).
+To get the right icon for a hand-built binary, copy
+`packaging/arch/ak820pro-modder.desktop` to `~/.local/share/applications/`
+and point `Exec=` and `Icon=` at the binary and `src-tauri/icons/icon.png`.
+Keep the file name and `StartupWMClass=ak820pro-modder`: the app sets its
+Wayland app_id to `ak820pro-modder`, and that is how KWin finds the icon.
 
-Not available on Linux: Now Playing (the card always reads "Nothing
-playing"), the live Now-Playing TFT stream, audio-reactive lighting and
-the host-side keymap/macros used for family-B boards. iCloud Sync has
-nothing to sync with.
+## Keyboard access (udev)
+
+The app and the CLI talk to `/dev/hidraw*`. `70-ak820.rules` tags the
+keyboard's hidraw nodes with `uaccess`, which gives the user logged in at
+the seat read/write access. IDs covered: `0c45:8009`, `0c45:800a`,
+`0c45:fefe` (Bluetooth) and the 2.4 GHz receiver `0c45:fdfd`. The ISP
+bootloader `0c45:7140` is deliberately excluded.
+
+Without the rule, opening the keyboard fails with *"No permission to open
+/dev/hidrawN. Install the udev rule …"*. Check with `ls -l /dev/hidraw*`
+and `getfacl /dev/hidrawN`: your user should be listed.
+
+## Clock sync on connect
+
+The udev rule tags the keyboard's USB device with `TAG+="systemd"` and
+`ENV{SYSTEMD_USER_WANTS}+="ak820-clock-sync.service"`. Every user systemd
+instance then starts the unit when the keyboard appears, and once at login
+when it is already plugged in. The unit waits two seconds for the hidraw
+nodes, runs `ak820 clock`, and retries a few times on failure.
+
+```bash
+journalctl --user -u ak820-clock-sync.service   # log (stderr, no colours)
+systemctl --user start ak820-clock-sync.service # run now
+systemctl --user mask ak820-clock-sync.service  # disable
+```
+
+`ak820 clock` exits non-zero when the keyboard is missing or can't be
+opened, so failures show up in `systemctl --user status`.
 
 ## Development mode
 
@@ -94,45 +92,32 @@ pnpm tauri:dev
 ```
 
 This builds the frontend into `dist/` and starts the app against those
-static files. Don't point Tauri at the Vite dev server (`pnpm dev`):
-WKWebView hangs on its reload socket ([`HANDOFF.md`](HANDOFF.md) § 6.2).
-`pnpm dev` alone is fine for layout and styling work in a browser, without
-access to the keyboard.
+static files. `pnpm dev` alone is fine for layout work in a browser,
+without access to the keyboard.
 
 ## Tests
 
 ```bash
-cargo test --workspace --lib
-pnpm tsc --noEmit
-pnpm build
+cargo test --workspace
+pnpm build          # tsc -b + vite build
 ```
 
 ## First check with the keyboard
 
-Connect the keyboard by cable and run:
-
 ```bash
-./target/release/ak820 list           # interfaces and which one is control / display
-./target/release/ak820 capabilities   # firmware family and supported features
-./target/release/ak820 info           # firmware, battery, profile (family A)
+ak820 list           # interfaces and which one is control / display
+ak820 capabilities   # firmware family and supported features
+ak820 clock --dry-run
 ```
-
-If `list` shows nothing, the keyboard isn't connected. If it lists
-interfaces but opening fails with "Device not found" or an exclusive-access
-error, another program holds the device: the official tool, a second
-instance of this app, or another AK820 utility.
 
 ## Troubleshooting
 
 | Symptom | Likely cause | Fix |
 |---|---|---|
-| Black window after `pnpm tauri:dev` | Tauri points at the Vite dev server | `src-tauri/tauri.conf.json` must keep `"frontendDist": "../dist"` |
-| ⌘R doesn't reload | stale build | the reload menu item is set up in `src-tauri/src/lib.rs`; rebuild |
-| `hid_open_path: exclusive access` | another process holds the keyboard | quit other AK820 tools and app instances |
-| "timeout waiting for cmd 0x10" | wrong interface, or a family-B board on an old build | update; the error now names the interface, see [#8](https://github.com/wsclx/ak820pro-modder/issues/8) |
-| Remapped F-row keys send media keys | the Mac / Win switch on the back is on Mac, and the firmware handles the F-row first | use the Fn layer, or switch the keyboard to Win |
+| "No permission to open /dev/hidrawN" | udev rule missing or not applied | install the package, reload udev, re-plug |
+| Generic "W" icon in the task bar | desktop file name or `StartupWMClass` doesn't match `ak820pro-modder` | use `packaging/arch/ak820pro-modder.desktop` |
 | "Another keyboard operation is running" (family B) | an image upload is still running | wait until it finishes, then retry |
+| Remapped F-row keys send media keys (family A) | the Mac / Win switch on the back is on Mac | switch the keyboard to Win, or use the Fn layer |
+| Clock sync unit fails right after plugging in | hidraw nodes not ready yet | it retries; check `journalctl --user -u ak820-clock-sync` |
 
-More pitfalls are collected in [`HANDOFF.md`](HANDOFF.md). If none of this
-helps, open an [issue](https://github.com/wsclx/ak820pro-modder/issues/new/choose)
-with the output of `ak820 list`.
+More background is in the upstream engineering log, [`HANDOFF.md`](HANDOFF.md).

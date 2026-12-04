@@ -14,20 +14,22 @@ Pre-1.0 releases ship security fixes on the current `main` branch only. We don't
 `AK820 Pro Modder` talks to one USB-HID device via `hidapi`. Concretely:
 
 1. Local only. The app opens no network connections and no listening
-   ports. Its data lives in the user's Application Support folder, in
-   iCloud Drive if sync is turned on, and on the keyboard.
-2. It runs what you tell it to. Automations are AppleScripts, Shortcuts
-   and shell commands from your own library, run with your user's rights.
-   On family-B boards the Mac-side macros post key events through macOS
-   (Accessibility permission).
+   ports, has no shell/opener/HTTP/updater plugin, and runs under a strict
+   Content-Security-Policy. It keeps its window size in
+   `~/.config/io.github.wsclx.ak820pro-modder/`, theme and layout choice in the
+   webview's local storage, a lock file in `$XDG_RUNTIME_DIR`, and
+   everything else on the keyboard.
+2. It runs no host commands. (The upstream macOS build's AppleScript /
+   shell automations are not part of this Arch build.)
 3. It writes to the keyboard. USB-HID writes can in principle
    - leave the keyboard unusable if the firmware rejects a sequence badly
      (not observed so far, but there is no warranty),
    - corrupt stored settings (key map, macros, lighting),
    - wear the flash: on family-B boards every lighting and display write
      is stored, so the app only writes on explicit actions there.
-4. Unsigned builds. Builds from source are not notarised; macOS asks for
-   confirmation on first launch.
+4. Device access. The packaged udev rule grants the logged-in seat user
+   access to the keyboard's hidraw nodes only (`uaccess`), never to other
+   users or to the ISP bootloader.
 
 ## Hardware rescue paths
 

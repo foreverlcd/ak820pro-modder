@@ -1,5 +1,11 @@
 # AK820 0C45:800A on macOS
 
+> **Note (Arch build):** this is upstream's historical document and
+> describes the macOS app. The macOS-only parts it mentions (automations,
+> iCloud sync, Now Playing, audio-reactive lighting, Mac-side remapping,
+> WKWebView quirks, signing) were removed from this `arch` branch; see
+> [`../README.md`](../README.md).
+
 The attached keyboard reports USB product `AK820`, manufacturer `SONiX`,
 VID `0C45`, PID `800A`, bcdDevice `0111` (USB product release, not a verified
 GET_DEVICE_INFO firmware version), 12 Mb/s. It exposes nine HID collections.

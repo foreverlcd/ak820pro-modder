@@ -4,7 +4,24 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) once it leaves beta.
 
-## [Unreleased]
+## [Unreleased] — Arch build (`arch` branch)
+
+### Removed
+- Everything macOS-only: the `ak820-audio-reactive` crate and `ak820 audio`, Now Playing (card and TFT stream), iCloud sync, AppleScript/Shortcut/shell automations and their F13–F24 global-shortcut triggers (no global key grabs under Wayland), Mac-side keymap/macros, macOS menu items, entitlements and bundle settings, Swift rpath build logic, `tauri-plugin-shell` and `tauri-plugin-global-shortcut`.
+
+### Added
+- `packaging/arch/`: PKGBUILD, desktop file, hicolor icons, udev rule (`uaccess` for `0c45:8009/800a/fdfd/fefe`) and `ak820-clock-sync.service`, a systemd user unit started by udev when the keyboard connects.
+- Wayland app_id / WM_CLASS `ak820pro-modder`, matching the desktop file, so KDE shows the right icon.
+- The window remembers its size and maximized state.
+- A clear "No permission to open /dev/hidrawN …" error that points at the udev rule.
+- Keymap and Macros tabs are hidden when the connected board doesn't support them.
+
+### Changed
+- Strict Content-Security-Policy; capabilities reduced to `core:default`, `dialog:allow-open`, `dialog:allow-confirm`.
+- Logs go to stderr without ANSI colours when not on a terminal (clean journal output).
+- The family-B transaction lock moved from `/tmp` to `$XDG_RUNTIME_DIR`.
+
+## [Unreleased] — upstream
 
 ### Added
 - **Family-B boards (`0xFF13` feature reports, e.g. ANSI `0C45:800A`).** A device that exposes `0xFF13` and no `0xFF67` is classified as family B; `open_control` routes it to the feature-report transport instead of refusing it, and family-A boards keep their protocol and endpoint selection. Supported there: the 20 lighting effects, per-key RGB (ANSI slot table), clock sync, sleep timer (0/1/5/30 min), battery read, and image/GIF upload to custom slot 1 after an explicit confirmation. Every setting is one transaction START → preamble → data → `04 02` → `04 F0` (named `COMMIT` / `FINISH` in the code, since what each does in the firmware is not settled); `04 F0` is sent after failures too, a busy START is retried for up to 3 s, and every feature write waits 35 ms first (vendor `cmd_delaytime`). The TFT slot is a parameter, default 1 (`ak820 tft upload --slot`). The per-key RGB sessions open and close with flag 0, the only flag verified for them. Sonix reuses `0C45:800A` for unrelated keyboards, so only a device whose product name starts with `AK820` can take the family-B path. Onboard keymap, macros, device info, game mode, built-in TFT animations, Now-Playing and audio-reactive streaming give a clear error on family B; on macOS the app offers host-side key remapping and macros instead. Because family B stores every lighting and TFT write in flash, the Lighting and paint views write only on Apply there (and while the board's protocol is still unknown) and the TFT is never re-uploaded automatically. From [adamauthor PR #12](https://github.com/wsclx/ak820pro-modder/pull/12) and adamauthor/ak820pro-modder `main`; TFT slot fix, per-key RGB protocol and `docs/COMPATIBILITY.md` / `docs/PER-KEY-RGB.md` from vespovios/ak820pro-modder. Details and hardware evidence: [docs/MACOS-800A.md](docs/MACOS-800A.md). [#8](https://github.com/wsclx/ak820pro-modder/issues/8)

@@ -1,5 +1,11 @@
 # Local AK820 compatibility build
 
+> **Note (Arch build):** this is upstream's historical document and
+> describes the macOS app. The macOS-only parts it mentions (automations,
+> iCloud sync, Now Playing, audio-reactive lighting, Mac-side remapping,
+> WKWebView quirks, signing) were removed from this `arch` branch; see
+> [`../README.md`](../README.md).
+
 > **Imported from vespovios/ak820pro-modder** (branch
 > `feature/ak820-800a-macos` @ `cc2a8df`, author Peter). It records that
 > fork's hardware evidence on an ANSI `0C45:800A`. This repository

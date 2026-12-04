@@ -11,8 +11,7 @@
 +---------------------------↓-----------------------------+
 |  App backend (src-tauri/)                               |
 |    Tauri commands, connection state, TFT writer lock,   |
-|    automations, presets, iCloud sync, Mac keyboard      |
-|    remapping and macros                                 |
+|    presets                                              |
 +---------------------------↑-----------------------------+
                             | Rust calls
 +---------------------------↓-----------------------------+
@@ -31,19 +30,20 @@
 
 The desktop app and the `ak820` CLI both link `ak820-protocol`. Anything
 that talks to the keyboard lives there, so a newly decoded command is
-usable from both. Features that only exist on the Mac side (automations,
-presets, iCloud sync, Now Playing, Mac-side remapping) live in
-`src-tauri/` and have no CLI equivalent.
+usable from both. Presets live in `src-tauri/` and have no CLI
+equivalent. (The upstream macOS build also has automations, iCloud sync,
+Now Playing, audio-reactive lighting and Mac-side remapping; this Arch
+branch removed them.)
 
-`crates/ak820-audio-reactive` captures system audio (ScreenCaptureKit) and
-turns it into band levels; the app maps those to per-key colours.
+Linux integration lives in `packaging/arch/`: a udev rule for hidraw
+access and a systemd user unit that runs `ak820 clock` on connect.
 
 ## Why Tauri 2
 
 - Small bundle (a few MB instead of Electron's ~150 MB) and the system
   WebView instead of a bundled Chromium.
 - The backend is Rust, so it shares the protocol library with the CLI.
-- macOS signing and notarisation are supported by the toolchain.
+- On Linux it uses WebKitGTK 4.1 from the distribution.
 
 ## Why a separate protocol crate
 

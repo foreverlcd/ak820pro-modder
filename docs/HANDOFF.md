@@ -1,5 +1,11 @@
 # AK820 Pro Project — Handoff Document
 
+> **Note (Arch build):** this is upstream's historical document and
+> describes the macOS app. The macOS-only parts it mentions (automations,
+> iCloud sync, Now Playing, audio-reactive lighting, Mac-side remapping,
+> WKWebView quirks, signing) were removed from this `arch` branch; see
+> [`../README.md`](../README.md).
+
 Single source of truth for any future session picking this project up.
 Read this start-to-finish before touching code.
 

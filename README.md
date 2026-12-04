@@ -1,29 +1,99 @@
 <div align="center">
 
-# AK820 Pro Modder
+# AK820 Pro Modder (Arch)
 
-Open-source control software for the Epomaker / Ajazz AK820 Pro keyboard, built for macOS.
+Arch Linux build of [AK820 Pro Modder](https://github.com/wsclx/ak820pro-modder)
+by [@wsclx](https://github.com/wsclx): control software for the
+Epomaker / Ajazz AK820 Pro keyboard.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Status: Beta](https://img.shields.io/badge/status-beta-orange.svg)](#status)
 [![Built with Tauri](https://img.shields.io/badge/built%20with-Tauri%202-24C8DB)](https://tauri.app)
-[![Rust](https://img.shields.io/badge/rust-1.90%2B-orange)](https://www.rust-lang.org)
-[![macOS](https://img.shields.io/badge/macOS-11%2B-black)](docs/INSTALL.md)
+[![Arch Linux](https://img.shields.io/badge/Arch%20Linux-KDE%20Plasma%20Wayland-1793D1)](packaging/arch/PKGBUILD)
 
 </div>
 
-The vendor's configuration tools run on Windows or in a browser. This app
-covers the same ground on a Mac (lighting, per-key colours, key remapping,
-macros, the 128 × 128 display) and adds a few things the vendor tools
-don't have, such as AppleScript automations bound to keys. It is a desktop
-app (Tauri 2, Rust and React) plus a command-line tool, `ak820`, that uses
-the same protocol library.
+> **This is a fork.** The original project, its protocol work and most of
+> the code are by [wsclx and contributors](https://github.com/wsclx/ak820pro-modder)
+> and are MIT-licensed ([LICENSE](LICENSE), unchanged). This branch (`arch`)
+> strips the macOS-only parts (Now Playing, audio-reactive lighting, iCloud
+> sync, AppleScript automations, Mac-side remapping) and adds Arch Linux
+> packaging. Report protocol findings upstream.
 
-The protocol was reverse-engineered from the official AJAZZ web driver and
-from community work on newer board revisions. What we know is written down
-in [`docs/PROTOCOL.md`](docs/PROTOCOL.md).
+## Arch Linux quick start
 
-## Status
+### Build and install the package
+
+```bash
+cd packaging/arch
+makepkg -si            # builds the committed `arch` branch of this checkout
+```
+
+`makedepends`: `cargo git nodejs pnpm`; runtime: `webkit2gtk-4.1 gtk3
+systemd-libs` and friends (see the PKGBUILD). The package installs:
+
+| Path | What |
+|---|---|
+| `/usr/bin/ak820pro-app` | the desktop app (window class / Wayland app_id `ak820pro-modder`) |
+| `/usr/bin/ak820` | the command-line tool |
+| `/usr/share/applications/ak820pro-modder.desktop`, `/usr/share/icons/hicolor/*/apps/ak820pro-modder.png` | launcher and icons |
+| `/usr/lib/udev/rules.d/70-ak820.rules` | hidraw access for the logged-in user (`uaccess`) and the clock-sync trigger |
+| `/usr/lib/systemd/user/ak820-clock-sync.service` | sets the keyboard clock when the keyboard is connected |
+
+### udev: access without root
+
+The rule gives the logged-in user access to the keyboard's `/dev/hidraw*`
+nodes for `0c45:8009`, `0c45:800a`, `0c45:fefe` (Bluetooth) and the
+2.4 GHz receiver `0c45:fdfd`. After installing, apply it once:
+
+```bash
+sudo udevadm control --reload
+sudo udevadm trigger --action=change --subsystem-match=hidraw
+```
+
+If the app says *"No permission to open /dev/hidrawN"*, the rule is not
+active yet (re-plug the keyboard).
+
+### Clock sync on connect
+
+The same rule asks your systemd user instance to start
+`ak820-clock-sync.service` (a oneshot running `ak820 clock`) whenever the
+keyboard is plugged in, and once at login if it is already connected.
+Nothing needs enabling; re-plug the keyboard after installing.
+
+```bash
+systemctl --user daemon-reload                       # pick up the new unit
+journalctl --user -u ak820-clock-sync.service        # what it did
+systemctl --user start ak820-clock-sync.service      # run it by hand
+systemctl --user mask ak820-clock-sync.service       # turn it off
+```
+
+### Build without packaging
+
+```bash
+pnpm install --frozen-lockfile
+pnpm tauri build --no-bundle          # target/release/ak820pro-app
+cargo build --release -p ak820-cli    # target/release/ak820
+```
+
+See [`docs/INSTALL.md`](docs/INSTALL.md) for details and troubleshooting.
+
+## Features (this build)
+
+- **Lighting:** all 20 effects of the official driver, with colour,
+  second colour, brightness, speed and direction, plus a clickable
+  keyboard for per-key colours. On family-B boards changes are written
+  only when you press Apply.
+- **Display:** twelve generated presets (family A) or your own PNG, JPEG
+  or GIF (both families, family B after a confirmation); clock sync for
+  the stock clock page.
+- **System:** battery, sleep timer, clock; firmware, profile and game
+  mode on family A.
+- **Keymap and macros:** stored on the keyboard, family A only. On boards
+  that don't support them (family B) the tabs are hidden.
+- **Presets:** curated lighting (and, on family A, key-override) bundles.
+- **CLI:** everything that talks to the keyboard, scriptable, `--json`.
+
+## Status (upstream)
 
 Version 0.7.0-beta, plus unreleased changes on `main`. Most features have
 been tested on one keyboard: an ISO-DE AK820 Pro on firmware 1.07. Anything not tested on hardware is
@@ -45,92 +115,30 @@ app checks this when it connects.
 | Seen on | ISO-DE, firmware 1.07 (our test board) | ANSI boards, e.g. firmware 1.10 and 1.14 |
 | Lighting, 20 effects | yes | yes, written only when you press Apply |
 | Per-key colours | yes | yes, ANSI layout |
-| Key remapping, Fn layer | yes, stored on the keyboard | not decoded; the app offers a Mac-side remap instead |
-| Macros | yes, stored on the keyboard | not decoded; the app offers Mac-side macros instead |
+| Key remapping, Fn layer | yes, stored on the keyboard | not decoded (tab hidden) |
+| Macros | yes, stored on the keyboard | not decoded (tab hidden) |
 | Display: presets, images, GIFs | yes | images and GIFs, after a confirmation |
-| Display: Now Playing, clock sync | yes (clock sync not yet tested) | clock sync only |
+| Clock sync | yes (not yet tested on hardware) | yes |
 | Sleep timer, battery | yes | yes |
-| Audio-reactive lighting | alpha | no |
 | Tested on hardware | yes, apart from the newest changes marked in the CHANGELOG | by the contributors who wrote the support, not yet on this build |
 
 On family B every lighting and display change is stored in the
 keyboard's flash. Flash survives a limited number of writes, so the app
 never writes there on its own: no live preview while dragging a slider,
 no automatic re-upload of the display. See
-[`docs/MACOS-800A.md`](docs/MACOS-800A.md) for details and measurements.
+[`docs/MACOS-800A.md`](docs/MACOS-800A.md) (upstream family-B notes,
+measured on macOS; the protocol is the same on Linux) for details.
 
 Physical layouts: ISO-DE is verified. ANSI, ISO-UK, ISO-ES and ISO-FR can
 be picked in the sidebar but haven't been checked against real keyboards
 yet ([#7](https://github.com/wsclx/ak820pro-modder/issues/7)). JIS is not
 supported ([#5](https://github.com/wsclx/ak820pro-modder/issues/5)).
 
-## Features
-
-The Lighting view has all 20 effects of the official driver, with colour,
-second colour, brightness, speed and direction. Changes apply while you
-edit, or only when you press Apply. Its custom effect shows a clickable
-keyboard for per-key colours.
-
-In the Keymap view you can remap the base and the Fn layer: a key can
-become a letter or digit, an editing or navigation key, an F-key, a
-modifier, a media key, a macro or an automation. Each layer can be reset
-to the factory map. The app warns when you remap F-row keys that the
-keyboard's Mac mode overrides.
-
-Macros are recorded in the app and assigned to a key like any other
-action. One macro holds up to 79 key events; how many fit in total depends
-on the keyboard's macro memory (3 KB on our board).
-
-The display can show twelve presets generated by the app, your own PNG,
-JPEG or GIF (up to 30 frames), or a Now Playing screen for Music and
-Spotify. The app can also set the keyboard clock for the stock clock page
-and switch back to the factory animation.
-
-Automations are AppleScripts, Shortcuts or shell commands from a library
-that starts with 15 examples. Any of them can be bound to a key: the app
-assigns an unused F13–F24 code to it, and pressing the key runs the
-script. Up to 12 bindings work at once, without the Accessibility
-permission.
-
-Ten presets (gaming, coding, office, music, writing, streaming, travel)
-combine lighting, key overrides and automations. You pick which parts to
-apply, and nothing else changes.
-
-With iCloud sync turned on, the automations library is shared between
-Macs through iCloud Drive. Entries are merged one by one; if the same
-entry changed on two Macs, the app asks which version to keep.
-
-Audio-reactive lighting is an alpha feature for macOS 13 and later: bass,
-mids and highs from the system audio drive three colour zones. It still
-flickers on busy music ([#3](https://github.com/wsclx/ak820pro-modder/issues/3))
-and needs the Screen Recording permission, so it stays hidden until you
-unlock it in the Lighting view.
-
-The System view shows firmware, battery and profile and sets the sleep
-timer. The app has a dark and a light theme.
-
-## Install
-
-There are no signed releases yet; build from source. You need Rust 1.90
-or newer, Node.js 22 and pnpm 10 (pinned in `package.json`; with
-`corepack enable` the right version is used automatically).
-
-```bash
-git clone https://github.com/wsclx/ak820pro-modder.git
-cd ak820pro-modder
-pnpm install
-pnpm tauri:build
-open target/release/bundle/dmg/*.dmg
-```
-
-The build is unsigned, so macOS asks for confirmation on first launch.
-[`docs/INSTALL.md`](docs/INSTALL.md) has the details, the permissions the
-app asks for, and troubleshooting.
-
 ## Command line
 
 ```bash
 cargo build -p ak820-cli --release
+./target/release/ak820 clock                      # set the keyboard clock (both families)
 ./target/release/ak820 list                       # HID interfaces and their roles
 ./target/release/ak820 capabilities               # what this board's firmware supports
 ./target/release/ak820 info                       # firmware, battery, profile
@@ -145,20 +153,19 @@ output.
 
 ## Known issues
 
-- On our test board the display showed a preset only in its upper half ([#1](https://github.com/wsclx/ak820pro-modder/issues/1)), and some animations show horizontal noise lines ([#2](https://github.com/wsclx/ak820pro-modder/issues/2)). Since [#10](https://github.com/wsclx/ak820pro-modder/pull/10), uploads wait for the keyboard to acknowledge each chunk, which may fix #2; this hasn't been confirmed on hardware.
-- GIF frame timing may be off: several community projects use 2 ms per unit where we use 5 ms. A stopwatch test on hardware is pending.
-- iCloud sync covers the automations library only, not per-key colours or settings.
-- No Windows or Linux builds.
+- On the upstream test board the display showed a preset only in its upper half ([#1](https://github.com/wsclx/ak820pro-modder/issues/1)), and some animations show horizontal noise lines ([#2](https://github.com/wsclx/ak820pro-modder/issues/2)).
+- GIF frame timing may be off: several community projects use 2 ms per unit where we use 5 ms.
+- Only one family-B board (ANSI, firmware 1.14, `0c45:8009`) has been used with this Arch build.
 
 ## Project layout
 
 ```
 crates/ak820-protocol/   Protocol library: device detection, both firmware families, all commands
 crates/ak820-cli/        The `ak820` command-line tool
-crates/ak820-audio-reactive/  System-audio capture and FFT (macOS)
-src-tauri/               Desktop app backend: Tauri commands, automations, iCloud sync, Mac keyboard features
+src-tauri/               Desktop app backend: Tauri commands, presets, TFT writer
 src/                     React + TypeScript frontend, one file per tab in src/views/
-docs/                    Protocol, architecture, install notes, engineering handoff
+packaging/arch/          PKGBUILD, desktop file, udev rule, systemd user unit
+docs/                    Protocol, architecture, install notes, upstream engineering log
 ```
 
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) explains the layering;
@@ -193,7 +200,7 @@ private advisory, see [`SECURITY.md`](SECURITY.md).
 
 ## Credits
 
-This project is maintained by [@wsclx](https://github.com/wsclx).
+The upstream project is maintained by [@wsclx](https://github.com/wsclx).
 Contributions so far:
 
 - [@adamauthor](https://github.com/adamauthor) wrote the family-B support (`0C45:800A` / `0xFF13`): the feature-report transport, image and GIF upload, lighting, clock, sleep and battery, and the Mac-side key remapping and macros. Their measurements showed that a write must be committed before it is closed, and that lighting changes survive a power cycle ([#12](https://github.com/wsclx/ak820pro-modder/pull/12)).
