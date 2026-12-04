@@ -92,6 +92,10 @@ cargo build --release -p ak820-cli    # target/release/ak820
 
 See [`docs/INSTALL.md`](docs/INSTALL.md) for details and troubleshooting.
 
+> **Marca / Trademark:** el icono es el logotipo de Ajazz, marca de su titular,
+> no cubierta por la licencia MIT; solo identifica el dispositivo compatible.
+> Ver [`assets/brand/TRADEMARKS.md`](assets/brand/TRADEMARKS.md).
+
 ## Features (this build)
 
 - **Lighting:** all 20 effects of the official driver, with colour,
