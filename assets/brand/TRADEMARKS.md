@@ -13,10 +13,13 @@ pedirlo abriendo un issue en el repositorio y se retirará.
 
 Original:
 
-- `assets/brand/ajazz.png` (225 × 225, contorno rojo sobre fondo transparente)
+- `assets/brand/ajazz.png` (225 × 225, contorno rojo sobre fondo blanco)
 
-Iconos derivados (recortados, ampliados a un cuadrado con margen y escalados):
+Iconos derivados (fondo blanco quitado, recortados y escalados):
 
+- `assets/brand/ajazz-transparente.png` (512 × 512, logo rojo sin fondo)
+- `assets/brand/ajazz-app-512.png` (512 × 512, logo rojo sobre cuadrado oscuro redondeado)
+- `src-tauri/icons/tray-32.png`, `src-tauri/icons/tray-128.png` (bandeja, sin fondo)
 - `src-tauri/icons/32x32.png` (32 × 32)
 - `src-tauri/icons/128x128.png` (128 × 128)
 - `src-tauri/icons/128x128@2x.png` (256 × 256)
@@ -24,7 +27,7 @@ Iconos derivados (recortados, ampliados a un cuadrado con margen y escalados):
 
 El paquete de Arch instala esos iconos como
 `/usr/share/icons/hicolor/{32x32,128x128,256x256,512x512}/apps/ak820pro-modder.png`,
-y la bandeja incrusta los de 32 y 128 px en el binario.
+y la bandeja incrusta `tray-32.png` y `tray-128.png` en el binario.
 
 ---
 

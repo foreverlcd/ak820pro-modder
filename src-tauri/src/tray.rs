@@ -36,12 +36,12 @@ impl TrayState {
     }
 }
 
-/// The app icon (Ajazz logo), embedded so the tray needs no installed
+/// The Ajazz logo without background (tray-*.png), embedded so the tray needs no installed
 /// icon theme entry; the red outline reads well on a dark panel.
 fn icon_pixmaps() -> Vec<ksni::Icon> {
     [
-        &include_bytes!("../icons/32x32.png")[..],
-        &include_bytes!("../icons/128x128.png")[..],
+        &include_bytes!("../icons/tray-32.png")[..],
+        &include_bytes!("../icons/tray-128.png")[..],
     ]
     .iter()
     .filter_map(|bytes| image::load_from_memory(bytes).ok())
