@@ -46,7 +46,11 @@ pub type Result<T> = std::result::Result<T, Error>;
 /// OS refused access (hidraw node without a `uaccess` udev rule), so callers
 /// get an actionable message instead of a bare hidapi string.
 pub(crate) fn map_open_error(path: &str, err: hidapi::HidError) -> Error {
-    if err.to_string().to_ascii_lowercase().contains("permission denied") {
+    if err
+        .to_string()
+        .to_ascii_lowercase()
+        .contains("permission denied")
+    {
         Error::PermissionDenied {
             path: path.to_string(),
         }

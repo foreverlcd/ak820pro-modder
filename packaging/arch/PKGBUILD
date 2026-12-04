@@ -6,7 +6,7 @@
 # To build from another clone or branch, override _repo / _branch, e.g.
 #   _repo=git+https://example.org/ak820pro-modder.git makepkg
 pkgname=ak820pro-modder
-pkgver=0.7.0_beta.r0.g0000000
+pkgver=0.7.0_beta.r58.g616e1d4
 pkgrel=1
 pkgdesc='Control app and CLI for the Epomaker / Ajazz AK820 Pro keyboard (Arch build of AK820 Pro Modder)'
 arch=('x86_64')
