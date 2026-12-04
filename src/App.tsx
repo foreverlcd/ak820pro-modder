@@ -1,6 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
-import { Automations } from "./views/Automations";
 import { Connect } from "./views/Connect";
 import { Keymap } from "./views/Keymap";
 import { Lighting } from "./views/Lighting";
@@ -9,9 +8,7 @@ import { Presets } from "./views/Presets";
 import { System } from "./views/System";
 import { Tft } from "./views/Tft";
 import { CapabilityContext, DeviceCapabilities, UnavailableFeature } from "./capabilities";
-import { HostKeymap, HostMacros } from "./views/HostKeyboard";
 import { LegacySystem } from "./views/LegacySystem";
-import { ICLOUD_SYNC_ENABLED_KEY, trackStartupSync } from "./components/SyncCard";
 import {
   Layout,
   Plug,
@@ -20,7 +17,6 @@ import {
   Keyboard,
   Macro,
   Screen,
-  Automation,
   Preset,
   type NavItem,
 } from "./components/Layout";
@@ -31,7 +27,6 @@ type Tab =
   | "system"
   | "keymap"
   | "macros"
-  | "automations"
   | "presets"
   | "tft";
 
@@ -43,7 +38,6 @@ const NAV: NavItem<Tab>[] = [
   { id: "system", label: "System", icon: <Settings {...ICON_PROPS} /> },
   { id: "keymap", label: "Keymap & Knob", icon: <Keyboard {...ICON_PROPS} /> },
   { id: "macros", label: "Macros", icon: <Macro {...ICON_PROPS} /> },
-  { id: "automations", label: "Automations", icon: <Automation {...ICON_PROPS} /> },
   { id: "presets", label: "Presets", icon: <Preset {...ICON_PROPS} /> },
   { id: "tft", label: "TFT Display", icon: <Screen {...ICON_PROPS} /> },
 ];
@@ -58,23 +52,6 @@ export default function App() {
   const [tab, setTab] = useState<Tab>("connect");
   const [capabilities, setCapabilities] = useState<DeviceCapabilities | null>(null);
   const [probe, setProbe] = useState<ProbeReport | null>(null);
-
-  // iCloud auto-sync on app start. The backend merges the iCloud copy of
-  // the automations library into the local file (per entry; conflicts
-  // wait in System → iCloud Sync). Not awaited here; saves in the
-  // Automations view wait for it via `startupSync`.
-  useEffect(() => {
-    let enabled = false;
-    try {
-      enabled = window.localStorage.getItem(ICLOUD_SYNC_ENABLED_KEY) === "true";
-    } catch {
-      /* private-browsing — ignore */
-    }
-    if (!enabled) return;
-    // A failure on startup is swallowed by `trackStartupSync` — the user
-    // sees the error inline if they open the System → Sync card.
-    trackStartupSync(invoke("icloud_sync_pull"));
-  }, []);
 
   useEffect(() => {
     let alive = true;
@@ -100,13 +77,30 @@ export default function App() {
     };
   }, []);
 
+  // Keymap and Macros only exist on family-A firmware. Once the board is
+  // known to lack them, drop the tabs instead of showing dead pages; the
+  // views still guard themselves while capabilities are unknown.
+  const nav = useMemo(
+    () =>
+      NAV.filter(
+        (item) =>
+          !capabilities ||
+          (item.id !== "keymap" || capabilities.keymap) &&
+            (item.id !== "macros" || capabilities.macros),
+      ),
+    [capabilities],
+  );
+  useEffect(() => {
+    if (!nav.some((item) => item.id === tab)) setTab("connect");
+  }, [nav, tab]);
+
   const reconnect = async () => {
     try { await invoke("force_reconnect"); } catch { /* ignored */ }
   };
 
   return (
     <CapabilityContext.Provider value={capabilities}><Layout
-      nav={NAV}
+      nav={nav}
       active={tab}
       onSelect={setTab}
       connection={probe ? { connected: probe.connected, product: probe.product } : undefined}
@@ -116,9 +110,8 @@ export default function App() {
       {tab === "connect" && <Connect onReconnect={reconnect} />}
       {tab === "lighting" && <Lighting />}
       {tab === "system" && (capabilities?.protocol === "legacy_feature" ? <LegacySystem /> : <System />)}
-      {tab === "keymap" && (capabilities && !capabilities.keymap ? capabilities.host_keyboard ? <HostKeymap /> : <UnavailableFeature name="Onboard key remapping" /> : <Keymap />)}
-      {tab === "macros" && (capabilities && !capabilities.macros ? capabilities.host_keyboard ? <HostMacros /> : <UnavailableFeature name="Onboard macros" /> : <Macros />)}
-      {tab === "automations" && <Automations />}
+      {tab === "keymap" && (capabilities && !capabilities.keymap ? <UnavailableFeature name="Onboard key remapping" /> : <Keymap />)}
+      {tab === "macros" && (capabilities && !capabilities.macros ? <UnavailableFeature name="Onboard macros" /> : <Macros />)}
       {tab === "presets" && <Presets />}
       {tab === "tft" && <Tft />}
     </Layout></CapabilityContext.Provider>

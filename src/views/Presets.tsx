@@ -1,19 +1,18 @@
 /**
  * Presets view — curated cross-cutting profiles (lighting + keymap
- * overrides + automation seeds) for common use-cases like FPS gaming,
+ * overrides) for common use-cases like FPS gaming,
  * dev workflows, office days.
  *
  * Apply flow:
  *   1. User picks a preset card.
- *   2. Modal opens with per-component toggles (lighting / keymap / fn /
- *      automations) so the user can take just the parts they want.
+ *   2. Modal opens with per-component toggles (lighting / keymap / fn)
+ *      so the user can take just the parts they want.
  *   3. Confirm → backend executes via `apply_preset` and returns a report.
  *   4. Report is rendered inline so the user sees exactly what changed.
  *
  * Applying is **additive**: it patches the current state, doesn't wipe
  * anything first. Keymap overrides only touch the listed slots — the
- * user's other remaps survive. Automation seeds are skipped if a same-
- * named entry already exists in the user's library.
+ * user's other remaps survive.
  */
 
 import { useEffect, useMemo, useState } from "react";
@@ -75,7 +74,7 @@ export function Presets() {
     <>
       <PageHeader
         title="Presets"
-        description="One-click cross-cutting profiles. Each preset patches lighting, key remaps, and seeds the Automations library for a specific use case. Applied additively — your other settings are preserved."
+        description="One-click cross-cutting profiles. Each preset patches lighting and (on boards that support it) key remaps for a specific use case. Applied additively — your other settings are preserved."
       />
 
       <ErrorBanner>{err}</ErrorBanner>
@@ -134,7 +133,6 @@ function PresetCard({
   if (preset.lighting) componentBadges.push("Lighting");
   if (preset.keymap_overrides.length > 0) componentBadges.push(`Keymap (${preset.keymap_overrides.length})`);
   if (preset.fn_keymap_overrides.length > 0) componentBadges.push(`Fn (${preset.fn_keymap_overrides.length})`);
-  if (preset.automation_seeds.length > 0) componentBadges.push(`Automations (${preset.automation_seeds.length})`);
 
   return (
     <Card>
@@ -181,9 +179,8 @@ function ApplyModal({
     lighting: preset.lighting !== null,
     keymap: keymapAvailable && preset.keymap_overrides.length > 0,
     fn_keymap: keymapAvailable && preset.fn_keymap_overrides.length > 0,
-    automations: preset.automation_seeds.length > 0,
   });
-  const nothingPicked = !opts.lighting && !opts.keymap && !opts.fn_keymap && !opts.automations;
+  const nothingPicked = !opts.lighting && !opts.keymap && !opts.fn_keymap;
 
   return (
     <div
@@ -226,13 +223,6 @@ function ApplyModal({
             checked={opts.fn_keymap}
             onToggle={(v) => setOpts({ ...opts, fn_keymap: v })}
             detail={!keymapAvailable ? "Not supported by this keyboard revision" : preset.fn_keymap_overrides.length > 0 ? `${preset.fn_keymap_overrides.length} slot(s) will be patched on the Fn layer.` : "Preset doesn't change Fn-layer keys"}
-          />
-          <Option
-            label="Add automations"
-            available={preset.automation_seeds.length > 0}
-            checked={opts.automations}
-            onToggle={(v) => setOpts({ ...opts, automations: v })}
-            detail={preset.automation_seeds.length > 0 ? `Adds ${preset.automation_seeds.length} entry/entries to your Automations library. Existing entries with the same name are kept (no overwrite).` : "Preset doesn't seed automations"}
           />
         </div>
 
@@ -299,8 +289,6 @@ function ReportBanner({
   if (report.lighting_applied) parts.push("lighting applied");
   if (report.keymap_slots_changed > 0) parts.push(`${report.keymap_slots_changed} base-layer key${report.keymap_slots_changed === 1 ? "" : "s"} remapped`);
   if (report.fn_keymap_slots_changed > 0) parts.push(`${report.fn_keymap_slots_changed} Fn-layer key${report.fn_keymap_slots_changed === 1 ? "" : "s"} remapped`);
-  if (report.automations_added > 0) parts.push(`${report.automations_added} automation${report.automations_added === 1 ? "" : "s"} added`);
-  if (report.automations_skipped_existing > 0) parts.push(`${report.automations_skipped_existing} automation${report.automations_skipped_existing === 1 ? "" : "s"} skipped (already present)`);
   const summary = parts.length === 0 ? "Nothing applied (none of the components were selected)." : parts.join(", ") + ".";
 
   return (

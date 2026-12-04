@@ -133,15 +133,14 @@ export function Layout<T extends string>({
             <BatteryBar level={battery.level} charging={battery.charging} compact />
           )}
           <div className="mt-3 flex items-center justify-between gap-2 border-t border-line/60 pt-2.5">
-            <a
-              href={APP_HOMEPAGE}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-[10px] leading-tight text-fg-3 transition-colors hover:text-fg-1"
-              title="Open the project on GitHub"
+            {/* Plain text: the app has no shell/opener permission, so it
+                never launches a browser. The upstream URL is in File → About. */}
+            <span
+              className="select-text text-[10px] leading-tight text-fg-3"
+              title={`Upstream project: ${APP_HOMEPAGE}`}
             >
               {APP_CREDIT}
-            </a>
+            </span>
             <div className="flex items-center gap-1.5">
               <button
                 onClick={toggleTheme}
@@ -259,7 +258,6 @@ export {
   Keyboard,
   Zap as Macro,
   Monitor as Screen,
-  Workflow as Automation,
   Layers as Preset,
   RefreshCw,
   Check,

@@ -29,7 +29,7 @@
     "active": true,
     "category": "Utility",
     "shortDescription": "Open-source control software for the Epomaker / Ajazz AK820 Pro keyboard",
-    "longDescription": "AK820 Pro Modder is a clean, macOS-first replacement for the official Windows-only Epomaker / Ajazz tool. Manage lighting, remap any key, record macros, paint per-key RGB, and upload TFT animations — all via a native Tauri shell over a reverse-engineered HID protocol.",
+    "longDescription": "AK820 Pro Modder (Arch) is an Arch Linux build of AK820 Pro Modder by wsclx: manage lighting, per-key RGB, the clock, the sleep timer and TFT images over a reverse-engineered HID protocol.",
     "publisher": "wsclx",
     "copyright": "Copyright (c) 2026 wsclx. Licensed under MIT.",
     "targets": "all",
@@ -38,10 +38,6 @@
       "icons/128x128.png",
       "icons/128x128@2x.png",
       "icons/icon.png"
-    ],
-    "macOS": {
-      "entitlements": "entitlements.plist",
-      "minimumSystemVersion": "11.0"
-    }
+    ]
   }
 }

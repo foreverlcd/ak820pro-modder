@@ -168,8 +168,6 @@ pub fn worker_entry() {
             ));
         }
         let api = HidApi::new()?;
-        #[cfg(target_os = "macos")]
-        api.set_open_exclusive(false);
         let open = |info: &DeviceInfo| -> Result<HidDevice> {
             let path =
                 std::ffi::CString::new(info.path.as_str()).map_err(|e| failure(e.to_string()))?;

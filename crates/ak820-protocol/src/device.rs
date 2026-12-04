@@ -26,17 +26,11 @@ pub enum DeviceProtocol {
     LegacyFeature,
 }
 
-/// hidapi context for opening an endpoint of `protocol`. Family B is opened
-/// without seizing the device because the TFT worker process opens the
-/// same `0xFF13` endpoint the app already holds. Family A keeps hidapi's
-/// exclusive open; the setting is process-global, so it's set every time.
-fn hid_api(protocol: DeviceProtocol) -> Result<HidApi> {
-    let api = HidApi::new()?;
-    #[cfg(target_os = "macos")]
-    api.set_open_exclusive(protocol == DeviceProtocol::WebOutput);
-    #[cfg(not(target_os = "macos"))]
-    let _ = protocol;
-    Ok(api)
+/// hidapi context for opening an endpoint of `protocol`. On Linux (hidraw)
+/// opens are never exclusive, so the protocol doesn't change anything; the
+/// parameter is kept so call sites document which family they open.
+fn hid_api(_protocol: DeviceProtocol) -> Result<HidApi> {
+    Ok(HidApi::new()?)
 }
 
 /// Default response timeout (ms) for non-streaming GET/SET commands.

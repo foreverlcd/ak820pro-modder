@@ -3,8 +3,6 @@ import { invoke } from "@tauri-apps/api/core";
 import type { DeviceInfo } from "../types";
 import { Badge, Button, Card, ErrorBanner, KVList, Mono, hex4 } from "../components/ui";
 import { PageHeader } from "../components/Layout";
-import { NowPlayingCard } from "../components/NowPlayingCard";
-import { SyncCard } from "../components/SyncCard";
 import { formatError } from "../errors";
 
 interface Status { device: DeviceInfo; battery: { percent: number | null; wired_full: boolean } }
@@ -45,8 +43,8 @@ export function LegacySystem() {
         ]} />}
       </Card>
       <Card title="Clock">
-        <p className="mb-4 text-sm text-fg-2">Set the keyboard clock to this Mac’s local date and time. Select the clock face on the keyboard to see it.</p>
-        <Button disabled={busy} onClick={() => apply("sync_legacy_clock", {}, "Clock synchronized to the Mac’s local date and time.")}>Sync clock</Button>
+        <p className="mb-4 text-sm text-fg-2">Set the keyboard clock to this computer’s local date and time. Select the clock face on the keyboard to see it.</p>
+        <Button disabled={busy} onClick={() => apply("sync_legacy_clock", {}, "Clock synchronized to this computer’s local date and time.")}>Sync clock</Button>
       </Card>
       <Card title="Sleep timer">
         <p className="mb-4 text-sm text-fg-2">Choose how long the keyboard lighting stays awake while idle.</p>
@@ -56,7 +54,6 @@ export function LegacySystem() {
         </Button>)}</div>
         <p className="mt-4 text-xs text-fg-3">The current value cannot be read from this revision. A successful send is not a read-back verification.</p>
       </Card>
-      <NowPlayingCard /><SyncCard />
     </div>
   </>;
 }

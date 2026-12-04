@@ -458,7 +458,7 @@ function MacroEditor({
           className="w-full rounded-md border border-line bg-surface-elevated/40 px-3 py-2 text-sm text-fg-0 outline-none focus:border-accent-500/60"
         />
         <p className="mt-1 text-xs text-fg-3">
-          Names are stored on this Mac only — the keyboard firmware doesn't keep them.
+          Names are stored on this computer only — the keyboard firmware doesn't keep them.
         </p>
       </div>
 
