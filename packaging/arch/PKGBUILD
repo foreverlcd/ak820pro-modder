@@ -6,7 +6,7 @@
 # To build from another clone or branch, override _repo / _branch, e.g.
 #   _repo=git+https://example.org/ak820pro-modder.git makepkg
 pkgname=ak820pro-modder
-pkgver=0.7.0_beta.r68.g4b5c7c9
+pkgver=0.7.0_beta.r70.g596f1f4
 pkgrel=1
 pkgdesc='Control app and CLI for the Epomaker / Ajazz AK820 Pro keyboard (Arch build of AK820 Pro Modder)'
 arch=('x86_64')
@@ -91,5 +91,8 @@ package() {
   # Bundled into the binary for the "Panel" theme (SIL OFL 1.1).
   install -Dm644 src/assets/fonts/DSEG-LICENSE.txt \
     "$pkgdir/usr/share/licenses/$pkgname/DSEG-LICENSE.txt"
+  # The icons are the Ajazz logo, a third-party trademark (not MIT).
+  install -Dm644 assets/brand/TRADEMARKS.md \
+    "$pkgdir/usr/share/licenses/$pkgname/TRADEMARKS.md"
   install -Dm644 README.md "$pkgdir/usr/share/doc/$pkgname/README.md"
 }
