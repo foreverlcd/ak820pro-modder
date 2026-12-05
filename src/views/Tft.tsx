@@ -25,6 +25,7 @@
 import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { useCapabilities } from "../capabilities";
+import { CABLE_ONLY } from "../link.ts";
 import type { DeviceInfo } from "../types";
 import { confirm, open as openDialog } from "@tauri-apps/plugin-dialog";
 import { Badge, Button, Card, ErrorBanner } from "../components/ui";
@@ -86,6 +87,8 @@ function formatDuration(ms: number): string {
 export function Tft() {
   const caps = useCapabilities();
   const legacy = caps?.protocol === "legacy_feature";
+  // The screen can't be reached through the 2.4 GHz receiver; the clock can.
+  const noScreen = caps?.tft_upload === false;
   const [presets, setPresets] = useState<TftPresetInfo[] | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -210,11 +213,11 @@ export function Tft() {
         }
         action={
           <div className="flex items-center gap-2">
-            <Button variant="ghost" onClick={() => void factoryDefault()} disabled={busy || legacy}>
+            <Button variant="ghost" onClick={() => void factoryDefault()} disabled={busy || legacy || noScreen} title={noScreen ? CABLE_ONLY : undefined}>
               Restaurar de fábrica
             </Button>
             {current && (
-              <Button variant="primary" onClick={() => void applyPreset()} disabled={busy || !selected}>
+              <Button variant="primary" onClick={() => void applyPreset()} disabled={busy || !selected || noScreen} title={noScreen ? CABLE_ONLY : undefined}>
                 {busy ? "Procesando…" : `Aplicar · ${current.display_name}`}
               </Button>
             )}
@@ -223,7 +226,8 @@ export function Tft() {
       />
 
       <ErrorBanner>{err}</ErrorBanner>
-      {legacy && <p className="mb-5 text-sm text-fg-2">Se admite la carga de imágenes y GIF. La selección de la animación de fábrica no está disponible en esta revisión.</p>}
+      {noScreen && <p className="mb-5 rounded-md border border-line bg-surface-base px-3 py-2 text-sm text-fg-1">{CABLE_ONLY}: imágenes, GIF y animaciones de la pantalla. El teclado está conectado por el receptor 2.4G; el reloj sí se puede sincronizar.</p>}
+      {legacy && !noScreen && <p className="mb-5 text-sm text-fg-2">Se admite la carga de imágenes y GIF. La selección de la animación de fábrica no está disponible en esta revisión.</p>}
 
       <div className="grid gap-6">
         <Card
@@ -241,7 +245,7 @@ export function Tft() {
             ≈ 30 fotogramas, el límite del firmware por carga).
           </p>
           <div className="mt-3 flex flex-wrap items-center gap-3">
-            <Button variant="primary" onClick={() => void uploadImage()} disabled={busy}>
+            <Button variant="primary" onClick={() => void uploadImage()} disabled={busy || noScreen} title={noScreen ? CABLE_ONLY : undefined}>
               {busy ? "Procesando…" : "Elegir imagen…"}
             </Button>
             <span className="text-xs uppercase tracking-wider text-fg-3">Ajuste:</span>
@@ -251,7 +255,7 @@ export function Tft() {
                   key={mode}
                   type="button"
                   onClick={() => setFit(mode)}
-                  disabled={busy}
+                  disabled={busy || noScreen}
                   className={[
                     "px-3 py-1.5 text-xs font-medium uppercase tracking-wider transition",
                     fit === mode

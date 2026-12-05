@@ -1,5 +1,6 @@
 import type { PropsWithChildren, ReactNode } from "react";
 import { BatteryBar, prettyProduct } from "./ui";
+import { linkLabel, type Link } from "../link.ts";
 import { APP_CREDIT, APP_HOMEPAGE } from "../version";
 import { LAYOUTS } from "../data/layouts";
 import { useLayout } from "../data/layouts/use-layout";
@@ -29,9 +30,9 @@ export function Layout<T extends string>({
   nav: readonly NavItem<T>[];
   active: T;
   onSelect: (id: T) => void;
-  /** `receiverOnly`: only the 2.4 GHz receiver is attached (clock works,
-   *  nothing else does). */
-  connection?: { connected: boolean; product?: string | null; receiverOnly?: boolean };
+  /** `link`: the cable, or the 2.4 GHz receiver (lighting, sleep timer and
+   *  clock only). */
+  connection?: { connected: boolean; product?: string | null; link?: Link | null };
   battery?: { level: number; charging: boolean };
   onReconnect?: () => void;
   /** Lets a view (e.g. Keymap) opt out of the standard ≤960 px content cap. */
@@ -97,13 +98,9 @@ export function Layout<T extends string>({
         <footer className="border-t border-line px-4 py-3.5">
           <div className="mb-2 flex items-center justify-between gap-2">
             <div className="flex min-w-0 items-center gap-2">
-              <StatusDot state={connection?.connected ? "on" : connection?.receiverOnly ? "warn" : "off"} />
+              <StatusDot state={connection?.connected ? "on" : "off"} />
               <span className="truncate text-xs text-fg-1">
-                {connection?.connected
-                  ? prettyProduct(connection.product)
-                  : connection?.receiverOnly
-                    ? "Receptor 2.4G (solo hora)"
-                    : "Desconectado"}
+                {connection?.connected ? prettyProduct(connection.product) : "Desconectado"}
               </span>
             </div>
             {!connection?.connected && onReconnect && (
@@ -115,6 +112,16 @@ export function Layout<T extends string>({
               </button>
             )}
           </div>
+          {connection?.connected && connection.link && (
+            <div
+              className="mb-2 text-[10px] uppercase tracking-wider text-fg-3"
+              title={connection.link === "receiver"
+                ? "Por el receptor 2.4G: iluminación, temporizador de suspensión y reloj. Lo demás requiere el cable USB."
+                : undefined}
+            >
+              Conexión: <span className="text-fg-1">{linkLabel(connection.link)}</span>
+            </div>
+          )}
           {connection?.connected && battery && (
             <BatteryBar level={battery.level} charging={battery.charging} compact />
           )}

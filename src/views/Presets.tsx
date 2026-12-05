@@ -17,6 +17,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useCapabilities } from "../capabilities";
+import { CABLE_ONLY } from "../link.ts";
 import { invoke } from "@tauri-apps/api/core";
 import { Badge, Button, Card, ErrorBanner } from "../components/ui";
 import { PageHeader } from "../components/Layout";
@@ -213,7 +214,9 @@ function ApplyModal({
   onApply: (opts: ApplyPresetOptions) => void;
 }) {
   const caps = useCapabilities();
-  const keymapAvailable = caps?.keymap !== false;
+  const receiver = caps?.link === "receiver";
+  const keymapAvailable = !receiver && caps?.keymap !== false;
+  const keymapMissing = receiver ? CABLE_ONLY : "No compatible con esta revisión del teclado";
   const [opts, setOpts] = useState<ApplyPresetOptions>({
     lighting: preset.lighting !== null,
     keymap: keymapAvailable && preset.keymap_overrides.length > 0,
@@ -254,14 +257,14 @@ function ApplyModal({
             available={keymapAvailable && preset.keymap_overrides.length > 0}
             checked={opts.keymap}
             onToggle={(v) => setOpts({ ...opts, keymap: v })}
-            detail={!keymapAvailable ? "No compatible con esta revisión del teclado" : preset.keymap_overrides.length > 0 ? `Se modificarán ${preset.keymap_overrides.length} ranura(s). Las demás quedan como están.` : "El preajuste no cambia teclas de la capa base"}
+            detail={!keymapAvailable ? keymapMissing : preset.keymap_overrides.length > 0 ? `Se modificarán ${preset.keymap_overrides.length} ranura(s). Las demás quedan como están.` : "El preajuste no cambia teclas de la capa base"}
           />
           <Option
             label="Reasignaciones de la capa Fn"
             available={keymapAvailable && preset.fn_keymap_overrides.length > 0}
             checked={opts.fn_keymap}
             onToggle={(v) => setOpts({ ...opts, fn_keymap: v })}
-            detail={!keymapAvailable ? "No compatible con esta revisión del teclado" : preset.fn_keymap_overrides.length > 0 ? `Se modificarán ${preset.fn_keymap_overrides.length} ranura(s) de la capa Fn.` : "El preajuste no cambia teclas de la capa Fn"}
+            detail={!keymapAvailable ? keymapMissing : preset.fn_keymap_overrides.length > 0 ? `Se modificarán ${preset.fn_keymap_overrides.length} ranura(s) de la capa Fn.` : "El preajuste no cambia teclas de la capa Fn"}
           />
         </div>
 

@@ -1,3 +1,5 @@
+import { withSleepyHint } from "./link.ts";
+
 /**
  * Format anything that lands in a `catch` block into a readable string.
  *
@@ -15,6 +17,11 @@
  *   4. Fallback → `JSON.stringify`. Never `String(obj)`.
  */
 export function formatError(e: unknown): string {
+  // A receiver that doesn't answer usually means a sleeping keyboard.
+  return withSleepyHint(formatRaw(e));
+}
+
+function formatRaw(e: unknown): string {
   if (e == null) return "Error desconocido";
   if (typeof e === "string") return e;
 

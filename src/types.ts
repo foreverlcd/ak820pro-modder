@@ -20,6 +20,8 @@ export interface ProbeReport {
   interface: number;
   product: string | null;
   firmware_version: string | null;
+  /** How the keyboard is attached (absent when not connected). */
+  link: "cable" | "receiver" | null;
 }
 
 export interface LightingModeInfo {

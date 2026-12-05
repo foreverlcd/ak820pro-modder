@@ -56,6 +56,11 @@ impl Link {
     pub fn can_set_clock(self) -> bool {
         matches!(self, Link::Cable | Link::Receiver)
     }
+
+    /// Global lighting goes over the cable or through the receiver.
+    pub fn can_set_lighting(self) -> bool {
+        matches!(self, Link::Cable | Link::Receiver)
+    }
 }
 
 /// Classify the `HID_ID` values (`BUS:VENDOR:PRODUCT`, e.g.
@@ -363,6 +368,14 @@ mod tests {
             link_from_hid_ids(["0003:00000C45:00007140", "nonsense"]),
             Link::None
         );
+    }
+
+    #[test]
+    fn tray_lighting_works_over_cable_and_receiver() {
+        assert!(Link::Cable.can_set_lighting());
+        assert!(Link::Receiver.can_set_lighting());
+        assert!(!Link::Bluetooth.can_set_lighting());
+        assert!(!Link::None.can_set_lighting());
     }
 
     #[test]

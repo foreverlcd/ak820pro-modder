@@ -8,7 +8,7 @@ use ak820_protocol::{
     commands::tft::{TftAnimation, TftUploadReport},
     commands::tft_image::{self, FitMode},
     commands::tft_presets::{self, TftPresetInfo},
-    device::ProbeReport,
+    receiver::Route,
     Connection, DeviceInfo,
 };
 use serde::Serialize;
@@ -156,41 +156,92 @@ pub(crate) fn ensure_open(slot: &mut Option<Connection>) -> Result<&Connection, 
     Ok(slot.as_ref().unwrap())
 }
 
+const NOT_CONNECTED: &str = "Teclado no conectado: conéctelo por cable USB o con el receptor 2.4G";
+
+/// Run `cable` on the control connection when the keyboard is attached by
+/// cable, else `receiver` through the 2.4 GHz receiver. The cable wins
+/// when both are there (it carries everything). A cached cable handle that
+/// went stale is dropped by [`ConnState::with`], which then routes again.
+async fn on_link<R>(
+    state: &ConnState,
+    mut cable: impl FnMut(&Connection) -> Result<R, AppError>,
+    mut receiver: impl FnMut() -> Result<R, AppError>,
+) -> Result<(R, Route), AppError> {
+    state
+        .with(|slot| {
+            if slot.is_none() {
+                match ak820_protocol::receiver::current_route()? {
+                    Some(Route::Cable) => {}
+                    Some(Route::Receiver) => return Ok((receiver()?, Route::Receiver)),
+                    None => return Err(AppError::Protocol(NOT_CONNECTED.into())),
+                }
+            }
+            Ok((cable(ensure_open(slot)?)?, Route::Cable))
+        })
+        .await
+}
+
 #[tauri::command]
 fn get_capabilities() -> Result<ak820_protocol::capabilities::DeviceCapabilities, AppError> {
+    use ak820_protocol::capabilities::DeviceCapabilities;
     let candidates = ak820_protocol::enumerate()?;
-    let device = ak820_protocol::select_control(&candidates)
-        .ok_or_else(|| AppError::Protocol("Keyboard is not connected".into()))?;
-    Ok(ak820_protocol::capabilities::DeviceCapabilities::for_protocol(device.protocol))
+    if let Some(device) = ak820_protocol::select_control(&candidates) {
+        return Ok(DeviceCapabilities::for_protocol(device.protocol));
+    }
+    if ak820_protocol::receiver::present()? {
+        return Ok(DeviceCapabilities::for_receiver());
+    }
+    Err(AppError::Protocol(NOT_CONNECTED.into()))
 }
 
 #[derive(Serialize)]
 struct LegacyStatus {
-    device: DeviceInfo,
+    link: Route,
+    /// The cable control endpoint; absent over the receiver.
+    device: Option<DeviceInfo>,
     battery: ak820_protocol::legacy::BatteryStatus,
 }
 
 #[tauri::command]
 async fn get_legacy_status(state: State<'_, Arc<ConnState>>) -> Result<LegacyStatus, AppError> {
-    state
-        .with(|slot| {
-            let connection = ensure_open(slot)?;
+    let (status, _) = on_link(
+        &state,
+        |connection| {
             Ok(LegacyStatus {
-                device: connection.info().clone(),
+                link: Route::Cable,
+                device: Some(connection.info().clone()),
                 battery: connection.get_legacy_battery()?,
             })
-        })
-        .await
+        },
+        || {
+            // A sleeping keyboard is no error here: the level is just unknown.
+            let percent = ak820_protocol::receiver::battery().unwrap_or_else(|e| {
+                tracing::info!(?e, "no battery level from the receiver");
+                None
+            });
+            Ok(LegacyStatus {
+                link: Route::Receiver,
+                device: None,
+                battery: ak820_protocol::legacy::BatteryStatus {
+                    percent,
+                    wired_full: false,
+                },
+            })
+        },
+    )
+    .await?;
+    Ok(status)
 }
 
 #[tauri::command]
 async fn set_legacy_sleep(state: State<'_, Arc<ConnState>>, minutes: u8) -> Result<(), AppError> {
-    state
-        .with(|slot| {
-            ensure_open(slot)?.set_legacy_sleep(minutes)?;
-            Ok(())
-        })
-        .await
+    on_link(
+        &state,
+        |connection| Ok(connection.set_legacy_sleep(minutes)?),
+        || Ok(ak820_protocol::receiver::set_sleep(minutes)?),
+    )
+    .await?;
+    Ok(())
 }
 
 /// Set the keyboard clock (over the cable, or the 2.4 GHz receiver).
@@ -210,22 +261,44 @@ fn list_devices() -> Result<Vec<DeviceInfo>, AppError> {
 /// Uses the same endpoint selection as `Connection::open_control`, so
 /// "connected" always refers to the interface the next command will open.
 #[tauri::command]
-fn probe_device() -> Result<ProbeReport, AppError> {
+fn probe_device() -> Result<ProbeView, AppError> {
     let candidates = ak820_protocol::enumerate()?;
-    Ok(match ak820_protocol::select_control(&candidates) {
-        Some(d) => ProbeReport {
+    if let Some(d) = ak820_protocol::select_control(&candidates) {
+        return Ok(ProbeView {
             connected: true,
             interface: d.interface,
             product: d.product.clone(),
             firmware_version: None,
-        },
-        None => ProbeReport {
+            link: Some(Route::Cable),
+        });
+    }
+    Ok(if ak820_protocol::receiver::present()? {
+        ProbeView {
+            connected: true,
+            interface: ak820_protocol::receiver::RECEIVER_INTERFACE,
+            product: Some("AK820 Pro".into()),
+            firmware_version: None,
+            link: Some(Route::Receiver),
+        }
+    } else {
+        ProbeView {
             connected: false,
             interface: -1,
             product: None,
             firmware_version: None,
-        },
+            link: None,
+        }
     })
+}
+
+/// `ProbeReport` plus how the keyboard is attached.
+#[derive(Serialize)]
+struct ProbeView {
+    connected: bool,
+    interface: i32,
+    product: Option<String>,
+    firmware_version: Option<String>,
+    link: Option<Route>,
 }
 
 #[tauri::command]
@@ -494,6 +567,12 @@ async fn apply_preset(
     // Key overrides are refused up front on boards without onboard remapping.
     if keymap || fn_keymap {
         let capabilities = get_capabilities()?;
+        if capabilities.link == Route::Receiver {
+            return Err(AppError::Protocol(
+                "La reasignación de teclas está disponible solo con cable USB; no se envió ningún cambio"
+                    .into(),
+            ));
+        }
         if (keymap && !capabilities.keymap) || (fn_keymap && !capabilities.fn_keymap) {
             return Err(AppError::Protocol(
                 "Onboard key remapping is not decoded for this firmware; no preset changes were sent"
@@ -502,18 +581,14 @@ async fn apply_preset(
         }
     }
     let mut report = ApplyPresetReport::default();
+    let mut via_receiver = false;
 
-    // 1. Lighting — single SET_LED_EFFECT write, optional.
+    // 1. Lighting — single SET_LED_EFFECT write, optional. Over the cable,
+    // else through the 2.4 GHz receiver.
     if options.lighting {
         if let Some(cfg) = preset.lighting.as_ref() {
             let cfg = cfg.clone();
-            state
-                .with(|slot| {
-                    let conn = ensure_open(slot)?;
-                    conn.set_lighting(&cfg)?;
-                    Ok(())
-                })
-                .await?;
+            via_receiver = send_lighting(&state, &cfg).await? == Route::Receiver;
             remember_lighting(&app, &cfg);
             report.lighting_applied = true;
         }
@@ -570,8 +645,11 @@ async fn apply_preset(
 
     // Cross-cutting presets potentially touch lighting + keymap +
     // macros, any of which the firmware may treat as TFT-resetting.
-    // The restore is cheap when memory is empty.
-    restore_tft_quietly(memory.inner());
+    // The restore is cheap when memory is empty. The receiver can't reach
+    // the screen, so there's nothing to restore after a receiver write.
+    if !via_receiver {
+        restore_tft_quietly(memory.inner());
+    }
 
     Ok(report)
 }
@@ -830,19 +908,28 @@ fn reap_inherited_children() {
     });
 }
 
+/// Set lighting over the cable, else through the 2.4 GHz receiver.
+async fn send_lighting(state: &ConnState, config: &LightingConfig) -> Result<Route, AppError> {
+    let (_, route) = on_link(
+        state,
+        |connection| Ok(connection.set_lighting(config)?),
+        || Ok(ak820_protocol::receiver::set_lighting(config)?),
+    )
+    .await?;
+    Ok(route)
+}
+
 /// Apply a lighting config, remember it for the tray, restore the TFT.
+/// The TFT restore needs the cable; the receiver can't reach the screen.
 pub(crate) async fn apply_lighting_config(
     app: &tauri::AppHandle,
     config: LightingConfig,
 ) -> Result<(), AppError> {
-    app.state::<Arc<ConnState>>()
-        .with(|slot| {
-            ensure_open(slot)?.set_lighting(&config)?;
-            Ok(())
-        })
-        .await?;
+    let route = send_lighting(app.state::<Arc<ConnState>>().inner(), &config).await?;
     remember_lighting(app, &config);
-    restore_tft_quietly(app.state::<Arc<TftMemory>>().inner());
+    if route == Route::Cable {
+        restore_tft_quietly(app.state::<Arc<TftMemory>>().inner());
+    }
     Ok(())
 }
 

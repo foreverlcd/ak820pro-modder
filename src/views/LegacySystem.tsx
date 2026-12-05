@@ -4,8 +4,10 @@ import type { DeviceInfo } from "../types";
 import { Badge, Button, Card, ErrorBanner, KVList, Mono, hex4 } from "../components/ui";
 import { PageHeader } from "../components/Layout";
 import { formatError } from "../errors";
+import { linkLabel, type Link } from "../link.ts";
 
-interface Status { device: DeviceInfo; battery: { percent: number | null; wired_full: boolean } }
+/** `device` is the cable control endpoint, absent over the receiver. */
+interface Status { link: Link; device: DeviceInfo | null; battery: { percent: number | null; wired_full: boolean } }
 
 export function LegacySystem() {
   const [status, setStatus] = useState<Status | null>(null);
@@ -35,10 +37,12 @@ export function LegacySystem() {
       {notice && <Card title="Estado"><p className="text-sm text-fg-2">{notice}</p></Card>}
       <Card title="Dispositivo">
         {!status ? <p className="text-sm text-fg-2">{busy ? "Leyendo…" : "Estado no disponible. Pulse Actualizar."}</p> : <KVList rows={[
-          { label: "Producto", value: status.device.product ?? "AK820" },
-          { label: "VID:PID", value: <Mono>{hex4(status.device.vid)}:{hex4(status.device.pid)}</Mono> },
-          { label: "Conexión", value: <Badge tone="good">USB</Badge> },
-          { label: "Batería", value: status.battery.wired_full ? "Con cable / llena" : status.battery.percent === null ? "No informada" : `${status.battery.percent}%` },
+          { label: "Producto", value: status.device?.product ?? "AK820 Pro" },
+          status.device
+            ? { label: "VID:PID", value: <Mono>{hex4(status.device.vid)}:{hex4(status.device.pid)}</Mono> }
+            : { label: "Receptor", value: <Mono>0C45:FDFD</Mono> },
+          { label: "Conexión", value: <Badge tone={status.link === "receiver" ? "accent" : "good"}>{linkLabel(status.link)}</Badge> },
+          { label: "Batería", value: status.battery.wired_full ? "Con cable / llena" : status.battery.percent === null ? (status.link === "receiver" ? "No informada (el teclado puede estar dormido)" : "No informada") : `${status.battery.percent}%` },
           { label: "Versión de firmware", value: "Este firmware no la informa" },
         ]} />}
       </Card>
@@ -53,6 +57,7 @@ export function LegacySystem() {
           {minutes === 0 ? "Nunca" : `${minutes} min`}
         </Button>)}</div>
         <p className="mt-4 text-xs text-fg-3">Esta revisión no permite leer el valor actual. Un envío correcto no equivale a una verificación por lectura.</p>
+        {status?.link === "receiver" && <p className="mt-2 text-xs text-fg-3">Por el receptor 2.4G este ajuste no está comprobado en un teclado real: si no surte efecto, envíelo con el cable USB.</p>}
       </Card>
     </div>
   </>;

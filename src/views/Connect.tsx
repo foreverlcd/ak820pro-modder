@@ -4,6 +4,7 @@ import type { DeviceInfo, ProbeReport } from "../types";
 import { Badge, Button, Card, ErrorBanner, KVList, Mono, hex4, prettyProduct } from "../components/ui";
 import { PageHeader } from "../components/Layout";
 import { formatError } from "../errors";
+import { linkLabel } from "../link.ts";
 
 
 export function Connect({ onReconnect }: { onReconnect?: () => void }) {
@@ -18,11 +19,8 @@ export function Connect({ onReconnect }: { onReconnect?: () => void }) {
     try {
       const list = await invoke<DeviceInfo[]>("list_devices");
       setDevices(list);
-      if (list.some((d) => d.is_control)) {
-        setProbe(await invoke<ProbeReport>("probe_device"));
-      } else {
-        setProbe(null);
-      }
+      const p = await invoke<ProbeReport>("probe_device");
+      setProbe(p.connected ? p : null);
     } catch (e) {
       setErr(formatError(e));
     } finally {
@@ -69,6 +67,7 @@ export function Connect({ onReconnect }: { onReconnect?: () => void }) {
                   label: "Estado",
                   value: probe.connected ? <Badge tone="good">conectado</Badge> : <Badge tone="bad">desconectado</Badge>,
                 },
+                { label: "Conexión", value: <Badge tone={probe.link === "receiver" ? "accent" : "good"}>{linkLabel(probe.link)}</Badge> },
                 { label: "Producto", value: prettyProduct(probe.product) },
                 { label: "Interfaz HID", value: <Mono>{probe.interface}</Mono>, mono: true },
                 {
@@ -77,6 +76,13 @@ export function Connect({ onReconnect }: { onReconnect?: () => void }) {
                 },
               ]}
             />
+          )}
+          {probe?.link === "receiver" && (
+            <p className="mt-4 text-sm text-fg-2">
+              Por el receptor 2.4G (0C45:FDFD) se pueden cambiar la iluminación, el temporizador de
+              suspensión y el reloj. La iluminación por tecla y la pantalla requieren el cable USB.
+              Si el teclado lleva un rato sin usarse se duerme: pulse una tecla antes de enviar un cambio.
+            </p>
           )}
         </Card>
 

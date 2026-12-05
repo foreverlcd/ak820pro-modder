@@ -1,4 +1,5 @@
 import { useCapabilities } from "../capabilities";
+import { CABLE_ONLY } from "../link.ts";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import type { Direction, LightingConfig, LightingModeInfo } from "../types";
@@ -53,6 +54,7 @@ function directionLabel(d: string): string {
 export function Lighting() {
   const caps = useCapabilities();
   const legacy = caps?.protocol === "legacy_feature";
+  const receiver = caps?.link === "receiver";
   const [modes, setModes] = useState<LightingModeInfo[] | null>(null);
   const [cfg, setCfg] = useState<LightingConfig>({
     mode: "static",
@@ -165,7 +167,9 @@ export function Lighting() {
       />
 
       <ErrorBanner>{err}</ErrorBanner>
-      {legacy && <p className="mb-5 text-sm text-fg-2">Esta revisión admite los efectos integrados y la pintura por tecla (Personalizado, distribución ANSI).</p>}
+      {receiver
+        ? <p className="mb-5 text-sm text-fg-2">Conectado por el receptor 2.4G: se admiten los efectos integrados. La pintura por tecla (Personalizado) está disponible solo con cable USB.</p>
+        : legacy && <p className="mb-5 text-sm text-fg-2">Esta revisión admite los efectos integrados y la pintura por tecla (Personalizado, distribución ANSI).</p>}
 
       <div className="grid gap-6">
         <div className="grid gap-6">
@@ -178,15 +182,17 @@ export function Lighting() {
           }
         >
           <div className="flex flex-wrap gap-2">
-            {modes.filter((m) => !legacy || caps?.per_key_rgb || m.name !== "custom").map((m) => {
+            {modes.filter((m) => receiver || !legacy || caps?.per_key_rgb || m.name !== "custom").map((m) => {
               const isActive = m.name === cfg.mode;
+              const cableOnly = receiver && m.name === "custom";
               return (
                 <Button
                   key={m.name}
                   variant={isActive ? "ghost-active" : "ghost"}
                   size="sm"
                   onClick={() => update("mode", m.name)}
-                  title={m.supports_direction ? `direcciones: ${m.directions.map(directionLabel).join(", ")}` : "sin dirección"}
+                  disabled={cableOnly}
+                  title={cableOnly ? CABLE_ONLY : m.supports_direction ? `direcciones: ${m.directions.map(directionLabel).join(", ")}` : "sin dirección"}
                 >
                   {lightingModeLabel(m.name)}
                 </Button>
@@ -195,7 +201,9 @@ export function Lighting() {
           </div>
         </Card>
 
-        {isCustomMode ? (
+        {isCustomMode && receiver ? (
+          <Card title="Personalizado"><p className="text-sm text-fg-2">{CABLE_ONLY}.</p></Card>
+        ) : isCustomMode ? (
           <CustomLightingPaint inheritedConfig={cfg} />
         ) : (
         <>

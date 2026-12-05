@@ -7,7 +7,8 @@ import { Macros } from "./views/Macros";
 import { Presets } from "./views/Presets";
 import { System } from "./views/System";
 import { Tft } from "./views/Tft";
-import { CapabilityContext, DeviceCapabilities, UnavailableFeature } from "./capabilities";
+import { CableOnlyFeature, CapabilityContext, DeviceCapabilities, UnavailableFeature } from "./capabilities";
+import type { Link } from "./link.ts";
 import { LegacySystem } from "./views/LegacySystem";
 import { AppSettings } from "./views/AppSettings";
 import {
@@ -50,13 +51,13 @@ interface ProbeReport {
   connected: boolean;
   interface: number;
   product: string | null;
+  link: Link | null;
 }
 
 export default function App() {
   const [tab, setTab] = useState<Tab>("connect");
   const [capabilities, setCapabilities] = useState<DeviceCapabilities | null>(null);
   const [probe, setProbe] = useState<ProbeReport | null>(null);
-  const [receiverOnly, setReceiverOnly] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -69,11 +70,7 @@ export default function App() {
       try {
         const p = await invoke<ProbeReport>("probe_device");
         const caps = p.connected ? await invoke<DeviceCapabilities>("get_capabilities") : null;
-        // Only the 2.4 GHz receiver: the clock works through it, nothing else.
-        const link = p.connected
-          ? null
-          : await invoke<{ link: string }>("get_clock_status").then((c) => c.link).catch(() => null);
-        if (alive) { setProbe(p); setCapabilities(caps); setReceiverOnly(link === "receiver"); }
+        if (alive) { setProbe(p); setCapabilities(caps); }
       } catch {
         if (alive) setProbe(null);
       }
@@ -88,16 +85,20 @@ export default function App() {
 
   // Keymap and Macros only exist on family-A firmware. Once the board is
   // known to lack them, drop the tabs instead of showing dead pages; the
-  // views still guard themselves while capabilities are unknown.
+  // views still guard themselves while capabilities are unknown. Over the
+  // 2.4 GHz receiver the board's family is unknown: the tabs stay and say
+  // they need the cable.
+  const receiver = capabilities?.link === "receiver";
   const nav = useMemo(
     () =>
       NAV.filter(
         (item) =>
           !capabilities ||
+          receiver ||
           (item.id !== "keymap" || capabilities.keymap) &&
             (item.id !== "macros" || capabilities.macros),
       ),
-    [capabilities],
+    [capabilities, receiver],
   );
   useEffect(() => {
     if (!nav.some((item) => item.id === tab)) setTab("connect");
@@ -112,15 +113,15 @@ export default function App() {
       nav={nav}
       active={tab}
       onSelect={setTab}
-      connection={probe ? { connected: probe.connected, product: probe.product, receiverOnly } : undefined}
+      connection={probe ? { connected: probe.connected, product: probe.product, link: probe.link } : undefined}
       onReconnect={reconnect}
       wide={tab === "keymap"}
     >
       {tab === "connect" && <Connect onReconnect={reconnect} />}
       {tab === "lighting" && <Lighting />}
       {tab === "system" && (capabilities?.protocol === "legacy_feature" ? <LegacySystem /> : <System />)}
-      {tab === "keymap" && (capabilities && !capabilities.keymap ? <UnavailableFeature name="Reasignación de teclas en el teclado" /> : <Keymap />)}
-      {tab === "macros" && (capabilities && !capabilities.macros ? <UnavailableFeature name="Macros en el teclado" /> : <Macros />)}
+      {tab === "keymap" && (receiver ? <CableOnlyFeature name="Teclas y rueda" /> : capabilities && !capabilities.keymap ? <UnavailableFeature name="Reasignación de teclas en el teclado" /> : <Keymap />)}
+      {tab === "macros" && (receiver ? <CableOnlyFeature name="Macros" /> : capabilities && !capabilities.macros ? <UnavailableFeature name="Macros en el teclado" /> : <Macros />)}
       {tab === "presets" && <Presets />}
       {tab === "tft" && <Tft />}
       {tab === "app" && <AppSettings />}

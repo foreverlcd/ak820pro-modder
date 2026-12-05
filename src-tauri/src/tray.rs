@@ -109,13 +109,13 @@ impl ksni::Tray for AppTray {
 
     fn menu(&self) -> Vec<ksni::MenuItem<Self>> {
         use ksni::menu::*;
-        let cable = self.link == Link::Cable;
+        let lights = self.link.can_set_lighting();
 
         let mut lighting: Vec<ksni::MenuItem<Self>> = Vec::new();
-        if !cable {
+        if !lights {
             lighting.push(
                 StandardItem {
-                    label: "Solo con el teclado conectado por cable".into(),
+                    label: "Conecte el teclado por cable o con el receptor 2.4G".into(),
                     enabled: false,
                     ..Default::default()
                 }
@@ -127,7 +127,7 @@ impl ksni::Tray for AppTray {
             lighting.push(
                 StandardItem {
                     label: settings::lighting_label(&config).replace('_', "__"),
-                    enabled: cable,
+                    enabled: lights,
                     activate: Box::new(move |tray: &mut Self| {
                         apply_lighting(tray.app.clone(), config.clone())
                     }),
@@ -142,7 +142,7 @@ impl ksni::Tray for AppTray {
         lighting.push(
             StandardItem {
                 label: "Apagar iluminación".into(),
-                enabled: cable,
+                enabled: lights,
                 activate: Box::new(|tray: &mut Self| {
                     apply_lighting(tray.app.clone(), settings::off_config())
                 }),
