@@ -202,6 +202,16 @@ pub fn set_lighting(config: &LightingConfig) -> Result<()> {
 
 /// Set the sleep timer (0, 1, 5 or 30 minutes) through the receiver.
 pub fn set_sleep(minutes: u8) -> Result<()> {
+    // Disabled on purpose: our sleep packet puts the code in byte 8, while
+    // ak820-mac's system packet uses byte 6 and other settings in bytes 1-8.
+    // Until verified on hardware, a receiver write could change another
+    // setting, so the sleep timer stays cable-only.
+    let _ = minutes;
+    Err(Error::CableOnly("Temporizador de reposo (sin verificar por el receptor 2.4G)"))
+}
+
+#[allow(dead_code)]
+fn set_sleep_unverified(minutes: u8) -> Result<()> {
     send_to_receiver(CMD_SYSTEM, &sleep_payload(minutes)?)?;
     info!(minutes, "sleep timer set through the 2.4 GHz receiver");
     Ok(())

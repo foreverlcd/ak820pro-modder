@@ -43,8 +43,8 @@ impl DeviceCapabilities {
         }
     }
 
-    /// Through the 2.4 GHz receiver: global lighting, the sleep timer and
-    /// the clock, in the feature-report packet layout. Key remapping and
+    /// Through the 2.4 GHz receiver: global lighting and the clock (the sleep
+    /// timer stays cable-only until its layout is verified), in the feature-report packet layout. Key remapping and
     /// macros exist there (commands 10/12/09) but are not implemented here.
     pub fn for_receiver() -> Self {
         Self {
@@ -52,7 +52,7 @@ impl DeviceCapabilities {
             link: Route::Receiver,
             lighting: true,
             clock_sync: true,
-            sleep_timer: true,
+            sleep_timer: false,
             device_info: false,
             game_mode: false,
             keymap: false,
@@ -94,7 +94,8 @@ mod tests {
     fn receiver_carries_lighting_sleep_and_clock_only() {
         let rx = DeviceCapabilities::for_receiver();
         assert_eq!(rx.link, Route::Receiver);
-        assert!(rx.lighting && rx.sleep_timer && rx.clock_sync);
+        assert!(rx.lighting && rx.clock_sync);
+        assert!(!rx.sleep_timer, "sleep stays cable-only until verified over the receiver");
         assert!(!rx.per_key_rgb && !rx.tft_upload && !rx.tft_builtin);
         assert!(!rx.keymap && !rx.fn_keymap && !rx.macros && !rx.game_mode && !rx.device_info);
     }
