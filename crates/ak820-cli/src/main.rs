@@ -37,7 +37,8 @@ enum Cmd {
         #[arg(long)]
         dry_run: bool,
     },
-    /// Set the legacy sleep timer in minutes: 0 (never), 1, 5, 30.
+    /// Set the legacy sleep timer in minutes: 0 (never), 1, 5, 30. Over the
+    /// cable, else through the 2.4 GHz receiver.
     Sleep {
         minutes: u8,
         #[arg(long)]
@@ -45,6 +46,8 @@ enum Cmd {
     },
     /// Report the detected protocol's supported capabilities.
     Capabilities,
+    /// Ask the 2.4 GHz receiver for the battery level (read-only).
+    ReceiverBattery,
     /// Lighting control
     #[command(subcommand)]
     Lighting(LightingCmd),
@@ -195,15 +198,20 @@ fn main() -> Result<()> {
         Cmd::Probe => cmd_probe(cli.json),
         Cmd::Info => cmd_info(cli.json),
         Cmd::Capabilities => {
-            let connection = ak820_protocol::Connection::open_control()?;
-            println!(
-                "{}",
-                serde_json::to_string_pretty(
-                    &ak820_protocol::capabilities::DeviceCapabilities::for_protocol(
-                        connection.info().protocol
-                    )
-                )?
-            );
+            use ak820_protocol::capabilities::DeviceCapabilities;
+            use ak820_protocol::receiver::Route;
+            let capabilities = match ak820_protocol::receiver::current_route()? {
+                Some(Route::Receiver) => DeviceCapabilities::for_receiver(),
+                _ => DeviceCapabilities::for_protocol(
+                    ak820_protocol::Connection::open_control()?.info().protocol,
+                ),
+            };
+            println!("{}", serde_json::to_string_pretty(&capabilities)?);
+            Ok(())
+        }
+        Cmd::ReceiverBattery => {
+            let percent = ak820_protocol::receiver::battery()?;
+            println!("{}", serde_json::json!({ "battery_percent": percent }));
             Ok(())
         }
         Cmd::Clock { dry_run } => {
@@ -235,12 +243,18 @@ fn main() -> Result<()> {
         }
         Cmd::Sleep { minutes, dry_run } => {
             let packet = ak820_protocol::legacy::sleep_packet(minutes)?;
-            if !dry_run {
-                ak820_protocol::Connection::open_control()?.set_legacy_sleep(minutes)?;
-            }
+            let receiver_frame = ak820_protocol::receiver::frames(
+                ak820_protocol::receiver::CMD_SYSTEM,
+                &ak820_protocol::receiver::sleep_payload(minutes)?,
+            )[0];
+            let route = if dry_run {
+                None
+            } else {
+                Some(ak820_protocol::receiver::set_sleep_auto(minutes)?)
+            };
             println!(
                 "{}",
-                serde_json::json!({ "dry_run": dry_run, "sleep_minutes_sent": minutes, "payload_hex": hex::encode(packet), "read_back_available": false })
+                serde_json::json!({ "dry_run": dry_run, "route": route, "sleep_minutes_sent": minutes, "payload_hex": hex::encode(packet), "receiver_frame_hex": hex::encode(receiver_frame), "read_back_available": false })
             );
             Ok(())
         }
@@ -428,13 +442,17 @@ fn cmd_lighting_set(
         return Ok(());
     }
 
-    let conn = ak820_protocol::Connection::open_control()?;
-    conn.set_lighting(&cfg)?;
+    // Over the cable when it's there, else through the 2.4 GHz receiver.
+    let route = ak820_protocol::receiver::set_lighting_auto(&cfg)?;
     if json {
-        println!("{}", serde_json::json!({"ok": true, "mode": mode.name()}));
+        println!(
+            "{}",
+            serde_json::json!({"ok": true, "mode": mode.name(), "route": route})
+        );
     } else {
         println!(
-            "Lighting set: mode={} brightness={} speed={}",
+            "Lighting set ({:?}): mode={} brightness={} speed={}",
+            route,
             mode.name(),
             brightness,
             speed,

@@ -1,10 +1,13 @@
 //! Explicit feature availability for the two incompatible wire protocols.
 use crate::device::DeviceProtocol;
+use crate::receiver::Route;
 use serde::Serialize;
 
 #[derive(Debug, Clone, Serialize)]
 pub struct DeviceCapabilities {
     pub protocol: DeviceProtocol,
+    /// How the keyboard is attached: the cable, or the 2.4 GHz receiver.
+    pub link: Route,
     pub lighting: bool,
     pub clock_sync: bool,
     pub sleep_timer: bool,
@@ -15,6 +18,8 @@ pub struct DeviceCapabilities {
     pub macros: bool,
     pub per_key_rgb: bool,
     pub tft_builtin: bool,
+    /// Image/GIF upload to the screen.
+    pub tft_upload: bool,
 }
 
 impl DeviceCapabilities {
@@ -22,6 +27,7 @@ impl DeviceCapabilities {
         let web = protocol == DeviceProtocol::WebOutput;
         Self {
             protocol,
+            link: Route::Cable,
             lighting: true,
             // Family A via cmd 52, family B via the 04 28 transaction.
             clock_sync: true,
@@ -33,6 +39,28 @@ impl DeviceCapabilities {
             macros: web,
             per_key_rgb: true,
             tft_builtin: web,
+            tft_upload: true,
+        }
+    }
+
+    /// Through the 2.4 GHz receiver: global lighting, the sleep timer and
+    /// the clock, in the feature-report packet layout. Key remapping and
+    /// macros exist there (commands 10/12/09) but are not implemented here.
+    pub fn for_receiver() -> Self {
+        Self {
+            protocol: DeviceProtocol::LegacyFeature,
+            link: Route::Receiver,
+            lighting: true,
+            clock_sync: true,
+            sleep_timer: true,
+            device_info: false,
+            game_mode: false,
+            keymap: false,
+            fn_keymap: false,
+            macros: false,
+            per_key_rgb: false,
+            tft_builtin: false,
+            tft_upload: false,
         }
     }
 }
@@ -58,5 +86,16 @@ mod tests {
         assert!(legacy.lighting && legacy.clock_sync && legacy.sleep_timer);
         assert!(legacy.per_key_rgb && !legacy.tft_builtin);
         assert!(!legacy.keymap && !legacy.macros && !legacy.game_mode);
+        assert!(web.link == Route::Cable && legacy.link == Route::Cable);
+        assert!(web.tft_upload && legacy.tft_upload);
+    }
+
+    #[test]
+    fn receiver_carries_lighting_sleep_and_clock_only() {
+        let rx = DeviceCapabilities::for_receiver();
+        assert_eq!(rx.link, Route::Receiver);
+        assert!(rx.lighting && rx.sleep_timer && rx.clock_sync);
+        assert!(!rx.per_key_rgb && !rx.tft_upload && !rx.tft_builtin);
+        assert!(!rx.keymap && !rx.fn_keymap && !rx.macros && !rx.game_mode && !rx.device_info);
     }
 }

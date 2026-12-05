@@ -22,6 +22,19 @@ pub enum Error {
     #[error("Unexpected response: {0}")]
     UnexpectedResponse(String),
 
+    /// The 2.4 GHz receiver did not echo a frame. Shown to the user as is,
+    /// hence Spanish: a sleeping keyboard is the usual cause.
+    #[error(
+        "El receptor 2.4G no confirmó la orden. El teclado puede estar dormido: \
+         pulse una tecla e inténtelo de nuevo."
+    )]
+    ReceiverNoAck,
+
+    /// A feature the 2.4 GHz receiver cannot carry (the vendor software
+    /// can't either). Shown to the user as is.
+    #[error("{0}: disponible solo con cable USB")]
+    CableOnly(&'static str),
+
     #[error("Feature not yet implemented: {0}")]
     NotImplemented(&'static str),
 
