@@ -179,6 +179,14 @@ enum LightingCmd {
 }
 
 fn main() -> Result<()> {
+    // Rust ignores SIGPIPE, so printing into a closed pipe (`ak820 lighting
+    // modes | head`) panics, and with panic = "abort" that dumps core. Restore
+    // the default so the CLI just ends quietly, like other command-line tools.
+    #[cfg(unix)]
+    // SAFETY: called first thing in main, before any other thread exists.
+    unsafe {
+        libc::signal(libc::SIGPIPE, libc::SIG_DFL);
+    }
     ak820_protocol::legacy_tft::worker_entry();
     tracing_subscriber::fmt()
         .with_env_filter(

@@ -25,6 +25,7 @@ dependencies = [
  "anyhow",
  "clap",
  "hex",
+ "libc",
  "serde_json",
  "tracing",
  "tracing-subscriber",
